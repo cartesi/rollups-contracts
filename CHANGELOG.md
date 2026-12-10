@@ -1,5 +1,46 @@
 # @cartesi/rollups
 
+## 3.0.0-beta.2
+
+### Minor Changes
+
+- Add `DaveConsensus` and `DaveAppFactory`, the tournament-based settlement module, which were hosted on the [Dave](https://github.com/cartesi/dave) repository
+
+  The Dave repository now holds only PRT, the tournament contracts, and this project takes it as a dependency. The contracts arrive as they were there, with the tests of the consensus contract and of the factory, except for import paths, formatting, the license header and `Create2`, which `DaveAppFactory` now takes from the OpenZeppelin version this project already uses. Their deterministic addresses change with the move.
+
+  - Take `cartesi-prt-contracts` as a Soldeer dependency, and resolve `cartesi-machine-solidity-step` through it, so that the two cannot be bumped apart
+  - Add `getTournamentFactory()` to `IDaveAppFactory`, relative to the last release of the contract in the Dave repository: it returns the tournament factory every pair's consensus instantiates its root tournaments from, readable before a pair exists, so that a deployer can check the tournament parameters before sending `newDaveApp`
+  - Deploy `DaveAppFactory`, bound to the PRT tournament factory, along with the core contracts, to Ethereum Mainnet, Ethereum Sepolia and the devnets
+  - Publish the compilation artifacts and Rust bindings of `DaveAppFactory`, `DaveConsensus`, `IDaveAppFactory`, `IDaveConsensus`, `ITournament`, `ITournamentFactory`, `IMultiLevelTournamentFactory` and `ICartesiStateTransition`
+  - Add a test that holds `DaveConsensus`, as the data provider of a PRT leaf proof, to the input size and the gas that PRT's leaf-proof refund was sized for
+  - Add a test that holds the Merkle root `DaveConsensus` gives PRT for an input to the root of PRT's reference provider
+  - Document what settlement rests on, what a change must keep true and what is not claimed in `docs/dave-consensus.md`
+  - Document that `DaveAppFactory` is deployed where PRT is supported, which at this version is Ethereum and Sepolia, and not on the other networks of the deployments
+
+- Deploy the PRT contracts to the devnet, with the two tournament levels of a live network and the clocks PRT gives a devnet, and store the address of their tournament factory in `deployments/31337` beside the others
+
+- Add a second devnet, with the three-level table of tournament parameters that PRT keeps for tests, which has shorter clocks
+
+  It is built by `make devnet-three-level`, into the same files as the first, and released as `cartesi-rollups-contracts-<version>-anvil-<foundry-version>-three-level.tar.gz`.
+
+- On the networks where `DaveAppFactory` is deployed, check the Foundry version, deploy the core contracts, compute the address of the PRT tournament factory and then deploy `DaveAppFactory` in the `deploy-*` Makefile targets, and store that address in `deployments/<chain-id>` beside the others
+
+  This project does not deploy PRT to a live network. The targets deploy the core contracts first, as on the other networks, so that these do not wait for PRT. They then run PRT's own deployment script from the installed dependency, without sending anything, to learn where PRT's build places its contracts on the target chain. Last, `DaveDeploymentScript` deploys `DaveAppFactory`, and refuses to broadcast, with `TournamentFactoryNotDeployed`, unless the tournament factory has code at that address: the target then fails, with the core contracts deployed. The deployment guide describes the steps. On the other networks, the targets deploy the core contracts as before.
+
+- On Ethereum Mainnet and Ethereum Sepolia, pass `--skip-simulation` to Forge when the `deploy-*` Makefile targets broadcast, so that each gas limit is taken from the chain
+
+  On Ethereum Sepolia, the limits of Forge's own simulation are about a fifth of what each deployment needs: every transaction of a broadcast is mined and fails, for the core contracts as for `DaveAppFactory`. The deployment scripts of PRT pass the option for the same reason. It is not to be given again in `DEPLOY_OPTS`. The networks are listed in `SKIP_SIMULATION_CHAINS` in the `Makefile`, and the targets of the others do not pass the option.
+
+- Compile with Solidity 0.8.38, the version PRT uses, instead of 0.8.30
+
+  Every deterministic deployment address changes, since the compiler version is part of the bytecode's metadata.
+
+### Patch Changes
+
+- Use the plain SPDX license identifier `Apache-2.0` in every Solidity file, without the `(see LICENSE)` suffix
+
+  This alone changes every deterministic deployment address too, since the hash of each source file is part of the bytecode's metadata.
+
 ## 3.0.0-beta.1
 
 ### Patch Changes
