@@ -1,7 +1,7 @@
 [profile.default]
 libs = ["dependencies"]
 auto_detect_remappings = false
-solc_version = "0.8.30"
+solc_version = "0.8.38"
 via_ir = true
 optimizer = true
 evm_version = "prague"
