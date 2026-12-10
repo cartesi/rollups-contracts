@@ -12,6 +12,7 @@
 .PHONY: deploy-mainnets
 .PHONY: deploy-testnets
 .PHONY: devnet
+.PHONY: devnet-three-level
 .PHONY: install-deps
 .PHONY: install-foundry
 .PHONY: print-foundry-version
@@ -69,10 +70,12 @@ BUNDLE_PREFIX               := dist/$(PROJECT_NAME)-$(VERSION)
 ARTIFACTS_BUNDLE            := $(BUNDLE_PREFIX)-artifacts.tar.gz
 DEPLOYMENT_ADDRESSES_BUNDLE := $(BUNDLE_PREFIX)-deployment-addresses.tar.gz
 DEVNET_BUNDLE               := $(BUNDLE_PREFIX)-anvil-$(FOUNDRY_VERSION).tar.gz
+DEVNET_THREE_LEVEL_BUNDLE   := $(BUNDLE_PREFIX)-anvil-$(FOUNDRY_VERSION)-three-level.tar.gz
 
 RELEASE_ARTIFACTS += $(ARTIFACTS_BUNDLE)
 RELEASE_ARTIFACTS += $(DEPLOYMENT_ADDRESSES_BUNDLE)
 RELEASE_ARTIFACTS += $(DEVNET_BUNDLE)
+RELEASE_ARTIFACTS += $(DEVNET_THREE_LEVEL_BUNDLE)
 
 # ------------------------------------------------------------------------------
 # Dependencies
@@ -345,7 +348,16 @@ coverage: $(DEPENDENCIES_STAMP)
 	@$(GENHTML) -o coverage lcov.info --rc derive_function_end_line=0
 	@echo "✅ Successfully generated coverage report."
 
-devnet: check-foundry-version $(DEPENDENCIES_STAMP)
+# There are two devnets, which differ in the PRT they carry. The first has PRT
+# as its own deployment script deploys it to a devnet: the two tournament
+# levels of a live network, with the clocks that script gives a devnet. The
+# second has the three-level table of tournament parameters that PRT keeps for
+# tests: one more level, and shorter clocks. Both leave their state and their
+# addresses in the same files.
+devnet:             PRT_DEVNET_SCRIPT := DeploymentScript
+devnet-three-level: PRT_DEVNET_SCRIPT := DevnetGeometryDeploymentScript --sig 'runThreeLevel()'
+
+devnet devnet-three-level: check-foundry-version $(DEPENDENCIES_STAMP)
 	@set -eu; \
 	echo "🔨 Building Anvil devnet..." ; \
 	cleanup() { \
@@ -393,7 +405,7 @@ devnet: check-foundry-version $(DEPENDENCIES_STAMP)
 		exit 1; \
 	fi; \
 	echo "🔨 Deploying PRT to Anvil (Chain ID: $(ANVIL_CHAIN_ID))..."; \
-	$(call PRT_DEPLOY_CMD,DeploymentScript) $(ANVIL_DEPLOY_OPTS) ; \
+	$(call PRT_DEPLOY_CMD,$(PRT_DEVNET_SCRIPT)) $(ANVIL_DEPLOY_OPTS) ; \
 	mkdir -p $(DEVNET_DEPLOYMENTS_DIR) ; \
 	cp $(PRT_DEPLOYMENTS)/$(ANVIL_CHAIN_ID)/$(PRT_TOURNAMENT_FACTORY).* $(DEVNET_DEPLOYMENTS_DIR) ; \
 	echo "🔨 Deploying to Anvil (Chain ID: $(ANVIL_CHAIN_ID))..."; \
@@ -466,6 +478,10 @@ $(DEPLOYMENT_ADDRESSES_BUNDLE): TAR_ARGS += $(LIVENET_DEPLOYMENTS_DIRS)
 $(DEVNET_BUNDLE): devnet
 $(DEVNET_BUNDLE): TAR_ARGS += $(DEVNET_DEPLOYMENTS_DIR)
 $(DEVNET_BUNDLE): TAR_ARGS += $(ANVIL_STATE)
+
+$(DEVNET_THREE_LEVEL_BUNDLE): devnet-three-level
+$(DEVNET_THREE_LEVEL_BUNDLE): TAR_ARGS += $(DEVNET_DEPLOYMENTS_DIR)
+$(DEVNET_THREE_LEVEL_BUNDLE): TAR_ARGS += $(ANVIL_STATE)
 
 $(RELEASE_ARTIFACTS):
 	@echo "📦 Creating $@..."
