@@ -3,7 +3,7 @@
 
 pragma solidity ^0.8.30;
 
-import {Create2} from "@openzeppelin-contracts-5.5.0/utils/Create2.sol";
+import {Create2} from "@openzeppelin-contracts-5.2.0/utils/Create2.sol";
 
 import {WithdrawalConfig} from "../../common/WithdrawalConfig.sol";
 import {IApplication} from "../../dapp/IApplication.sol";
