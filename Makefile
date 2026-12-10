@@ -286,6 +286,25 @@ DEVNET_DEPLOYMENTS_DIR   := $(DEPLOYMENTS)/$(ANVIL_CHAIN_ID)
 LIVENET_DEPLOYMENTS_DIRS := $(addprefix $(DEPLOYMENTS)/, $(LIVENET_CHAIN_IDS))
 
 # ------------------------------------------------------------------------------
+# PRT
+# ------------------------------------------------------------------------------
+
+# DaveConsensus settles each epoch through a tournament of PRT, the dispute
+# resolution project this one depends on. PRT is deployed by its own scripts,
+# run from its own package, so that its contracts are built exactly as PRT
+# builds them. Built as part of this project, the same sources end in another
+# metadata hash, which covers source paths and remappings, and would therefore
+# be deployed to other addresses.
+PRT_ROOT        := $(DEPENDENCIES)/cartesi-prt-contracts-3.0.0-beta.2
+PRT_DEPLOYMENTS := $(PRT_ROOT)/$(DEPLOYMENTS)
+
+# The one PRT contract whose address this project needs
+PRT_TOURNAMENT_FACTORY := MultiLevelTournamentFactory
+
+# $(1) = script contract name, followed by its options
+PRT_DEPLOY_CMD = $(FORGE) script --root $(PRT_ROOT) $(1)
+
+# ------------------------------------------------------------------------------
 # Rules
 # ------------------------------------------------------------------------------
 
@@ -373,6 +392,10 @@ devnet: check-foundry-version $(DEPENDENCIES_STAMP)
 		echo "❌ Anvil did not respond within 5s." >&2; \
 		exit 1; \
 	fi; \
+	echo "🔨 Deploying PRT to Anvil (Chain ID: $(ANVIL_CHAIN_ID))..."; \
+	$(call PRT_DEPLOY_CMD,DeploymentScript) $(ANVIL_DEPLOY_OPTS) ; \
+	mkdir -p $(DEVNET_DEPLOYMENTS_DIR) ; \
+	cp $(PRT_DEPLOYMENTS)/$(ANVIL_CHAIN_ID)/$(PRT_TOURNAMENT_FACTORY).* $(DEVNET_DEPLOYMENTS_DIR) ; \
 	echo "🔨 Deploying to Anvil (Chain ID: $(ANVIL_CHAIN_ID))..."; \
 	$(DEPLOY_CMD) $(ANVIL_DEPLOY_OPTS) ; \
 	echo "✅ Successfully built Anvil devnet."
