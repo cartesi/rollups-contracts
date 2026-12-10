@@ -7,6 +7,8 @@ Nevertheless, the Cartesi Foundation, as a form of public good, kindly deploys t
 to Ethereum, Arbitrum, Optimism, Base, and their respective testnets.
 Deployments to Arbitrum and Arbitrum Sepolia are experimental
 (see [Experimental networks](./docs/contracts.md#experimental-networks)).
+The factory of the tournament-based settlement module is deployed to Ethereum and Sepolia only,
+the networks its dispute resolution contracts support.
 
 Data Availability of user transactions and Consensus over their order is provided by the `InputBox` contract,
 while Settlement is provided by the `Application` contract in conjunction with a settlement module.

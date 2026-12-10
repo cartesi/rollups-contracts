@@ -214,3 +214,7 @@ What their names and comments do not say:
   A root tournament that nobody joins finishes without a winner.
 - This project does not deploy PRT to a live network.
   The [deployment guide](./deployment.md#the-dave-contracts) says how the two deployments meet.
+- The Dave consensus is not deployed to every network this project deploys to.
+  It goes where PRT is supported, and PRT says where (PRT's `docs/dispute-game.md`, "Clock model"):
+  at the version in use, Ethereum and Sepolia
+  (see [Experimental networks](./contracts.md#experimental-networks)).

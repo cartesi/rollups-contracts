@@ -212,3 +212,11 @@ Since the contracts measure time through `block.number`, this has the following 
 - The claim staging period depends on the sequencer's view of Ethereum.
   If this view lags behind and then catches up, a staged claim can be accepted sooner than expected,
   shortening the time the guardian has to react.
+
+The Dave consensus is deployed to fewer networks than the other contracts.
+It settles through PRT, which supports Ethereum and its testnet Sepolia only:
+it calls the other public chains it registers experimental, and says why
+(`docs/dispute-game.md` in the PRT dependency, "Clock model").
+So a release deploys `DaveAppFactory` to Ethereum and Sepolia, and lists no address for it on Arbitrum, Optimism and Base, or on their testnets.
+Like the other contracts, it can be deployed there by anyone, on a PRT that someone has deployed there.
+That would be an experiment: on Arbitrum, for one, no validator client runs at this version.
