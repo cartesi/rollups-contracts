@@ -143,6 +143,20 @@ TESTNETS := arb-sepolia base-sepolia eth-sepolia opt-sepolia
 MAINNETS := arb-mainnet base-mainnet eth-mainnet opt-mainnet
 LIVENETS := $(TESTNETS) $(MAINNETS)
 
+# The live networks to which the Dave contracts are deployed: those PRT supports.
+# Adding one takes a word here, once PRT supports the chain and a validator
+# client runs on it.
+DAVE_CHAINS := eth-sepolia eth-mainnet
+
+# The live networks on which a broadcast passes --skip-simulation, so that
+# Forge takes each gas limit from the chain and not from its own simulation,
+# whose limits are too low on Ethereum Sepolia (see docs/deployment.md).
+# A simulation does not get the option, and keeps its estimate.
+SKIP_SIMULATION_CHAINS := eth-sepolia eth-mainnet
+
+# $(1) = chain name, e.g. eth-mainnet
+BROADCAST_OPTS = $(if $(filter --broadcast,$(DEPLOY_OPTS)),$(if $(filter $(1),$(SKIP_SIMULATION_CHAINS)),--skip-simulation))
+
 # The RPC URL alias is the chain name with underscores, as in foundry.toml
 # $(1) = chain name, e.g. eth-mainnet
 define CHAIN_OPTS_TEMPLATE
@@ -199,7 +213,10 @@ DEPLOYED_CORE_CONTRACTS += SafeErc20Transfer
 DEPLOYED_CORE_CONTRACTS += SelfHostedApplicationFactory
 DEPLOYED_CORE_CONTRACTS += UsdWithdrawalOutputBuilderFactory
 
+DEPLOYED_DAVE_CONTRACTS += DaveAppFactory
+
 PUBLIC_CONTRACTS += $(DEPLOYED_CORE_CONTRACTS)
+PUBLIC_CONTRACTS += $(DEPLOYED_DAVE_CONTRACTS)
 PUBLIC_CONTRACTS += IApplication
 PUBLIC_CONTRACTS += IApplicationFactory
 PUBLIC_CONTRACTS += IAuthority
@@ -307,6 +324,9 @@ PRT_TOURNAMENT_FACTORY := MultiLevelTournamentFactory
 # $(1) = script contract name, followed by its options
 PRT_DEPLOY_CMD = $(FORGE) script --root $(PRT_ROOT) $(1)
 
+# Deploys the Dave contracts, after DEPLOY_CMD has deployed the core contracts
+DAVE_DEPLOY_CMD := $(FORGE) script script/DaveDeployment.s.sol:DaveDeploymentScript
+
 # ------------------------------------------------------------------------------
 # Rules
 # ------------------------------------------------------------------------------
@@ -410,6 +430,7 @@ devnet devnet-three-level: check-foundry-version $(DEPENDENCIES_STAMP)
 	cp $(PRT_DEPLOYMENTS)/$(ANVIL_CHAIN_ID)/$(PRT_TOURNAMENT_FACTORY).* $(DEVNET_DEPLOYMENTS_DIR) ; \
 	echo "🔨 Deploying to Anvil (Chain ID: $(ANVIL_CHAIN_ID))..."; \
 	$(DEPLOY_CMD) $(ANVIL_DEPLOY_OPTS) ; \
+	$(DAVE_DEPLOY_CMD) $(ANVIL_DEPLOY_OPTS) ; \
 	echo "✅ Successfully built Anvil devnet."
 
 deploy-livenets: deploy-testnets deploy-mainnets
@@ -421,12 +442,41 @@ define DEPLOY_CHAIN_RULE_TEMPLATE
 .PHONY: deploy-$(1)
 deploy-$(1): $$(DEPENDENCIES_STAMP)
 	@echo "🌐 Running deployment script against $(LABEL.$(1))..."
-	@$$(DEPLOY_CMD) $$(CHAIN_OPTS.$(1)) $$(DEPLOY_OPTS)
+	@$$(DEPLOY_CMD) $$(CHAIN_OPTS.$(1)) $$(call BROADCAST_OPTS,$(1)) $$(DEPLOY_OPTS)
 	@echo "✅ Deployment script successfully ran against $(LABEL.$(1))."
 endef
 
+# The rule of a network where the Dave contracts are deployed has two more
+# steps. The core contracts are deployed first, as on the other networks, so
+# that they wait for nothing.
+# This project does not deploy PRT to a live network: whoever deploys PRT
+# does it from a PRT release. So the rule then runs PRT's deployment script
+# with the chain ID and nothing else: no RPC endpoint, no broadcast and none of
+# the deployment options. It sends nothing: it builds PRT as PRT builds it and
+# records the addresses that build has on the chain. They depend on the version
+# of Foundry, which the rule therefore checks.
+# Last, the Dave deployment script deploys DaveAppFactory. It refuses to
+# broadcast unless the PRT tournament factory is at the address recorded: the
+# rule then fails, with the core contracts deployed. So a broadcast that
+# succeeds has deployed DaveAppFactory, or found it deployed.
+# $(1) = chain name, e.g. eth-mainnet
+define DEPLOY_DAVE_CHAIN_RULE_TEMPLATE
+.PHONY: deploy-$(1)
+deploy-$(1): check-foundry-version $$(DEPENDENCIES_STAMP)
+	@echo "🌐 Running deployment script against $(LABEL.$(1))..."
+	@$$(DEPLOY_CMD) $$(CHAIN_OPTS.$(1)) $$(call BROADCAST_OPTS,$(1)) $$(DEPLOY_OPTS)
+	@echo "🌐 Computing the addresses of PRT on $(LABEL.$(1))..."
+	@$$(call PRT_DEPLOY_CMD,DeploymentScript) --chain-id $(CHAIN_ID.$(1))
+	@mkdir -p $$(DEPLOYMENTS)/$(CHAIN_ID.$(1))
+	@cp $$(PRT_DEPLOYMENTS)/$(CHAIN_ID.$(1))/$$(PRT_TOURNAMENT_FACTORY).* $$(DEPLOYMENTS)/$(CHAIN_ID.$(1))
+	@echo "🌐 Running Dave deployment script against $(LABEL.$(1))..."
+	@$$(DAVE_DEPLOY_CMD) $$(CHAIN_OPTS.$(1)) $$(call BROADCAST_OPTS,$(1)) $$(DEPLOY_OPTS)
+	@echo "✅ Deployment scripts successfully ran against $(LABEL.$(1))."
+endef
+
 # Define a deploy-<chain> rule for each livenet
-$(foreach n,$(LIVENETS),$(eval $(call DEPLOY_CHAIN_RULE_TEMPLATE,$(n))))
+$(foreach n,$(filter-out $(DAVE_CHAINS),$(LIVENETS)),$(eval $(call DEPLOY_CHAIN_RULE_TEMPLATE,$(n))))
+$(foreach n,$(DAVE_CHAINS),$(eval $(call DEPLOY_DAVE_CHAIN_RULE_TEMPLATE,$(n))))
 
 check-foundry-version:
 	@set -eu; \
@@ -521,3 +571,14 @@ endef
 
 # Define verify-<chain> and verify-<chain>-<contract> rules for each livenet
 $(foreach n,$(LIVENETS),$(eval $(call VERIFY_CHAIN_RULE_TEMPLATE,$(n))))
+
+# $(1) = chain name, e.g. eth-mainnet
+define VERIFY_DAVE_CHAIN_RULE_TEMPLATE
+verify-$(1): $$(addprefix verify-$(1)-,$$(DEPLOYED_DAVE_CONTRACTS))
+
+$$(foreach c,$$(DEPLOYED_DAVE_CONTRACTS),\
+	$$(eval $$(call VERIFY_CONTRACT_RULE_TEMPLATE,$(1),$$(c))))
+endef
+
+# Add the Dave contracts to the verify-<chain> rule of each chain that has them
+$(foreach n,$(DAVE_CHAINS),$(eval $(call VERIFY_DAVE_CHAIN_RULE_TEMPLATE,$(n))))

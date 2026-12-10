@@ -77,8 +77,11 @@ contract DeployersCodeGenerationScript is CodeGenerationScript {
         _addPreamble();
         _addImport("@openzeppelin-contracts-5.2.0/token/ERC20", "IERC20");
         _addLine("");
+        _addImport("prt-contracts", "ITournamentFactory");
+        _addLine("");
         _addImport("../../src/consensus/authority", "AuthorityFactory");
         _addImport("../../src/consensus/authority", "IAuthorityFactory");
+        _addImport("../../src/consensus/dave", "DaveAppFactory");
         _addImport("../../src/consensus/quorum", "QuorumFactory");
         _addImport("../../src/dapp", "ApplicationFactory");
         _addImport("../../src/dapp", "IApplicationFactory");
@@ -89,6 +92,7 @@ contract DeployersCodeGenerationScript is CodeGenerationScript {
         _addImport("../../src/devnet", "TestMultiToken");
         _addImport("../../src/devnet", "TestNonFungibleToken");
         _addImport("../../src/devnet", "TestUsdc");
+        _addImport("../../src/inputs", "IInputBox");
         _addImport("../../src/inputs", "InputBox");
         _addImport("../../src/portals", "Erc1155BatchPortal");
         _addImport("../../src/portals", "Erc1155SinglePortal");
@@ -161,6 +165,14 @@ contract DeployersCodeGenerationScript is CodeGenerationScript {
             paramTypes[0] = "IAuthorityFactory";
             paramTypes[1] = "IApplicationFactory";
             _addDeployer("SelfHostedApplicationFactory", paramTypes);
+        }
+
+        {
+            string[] memory paramTypes = new string[](3);
+            paramTypes[0] = "IInputBox";
+            paramTypes[1] = "IApplicationFactory";
+            paramTypes[2] = "ITournamentFactory";
+            _addDeployer("DaveAppFactory", paramTypes);
         }
 
         {

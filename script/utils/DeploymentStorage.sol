@@ -20,3 +20,17 @@ function storeDeployment(VmSafe vmSafe, string memory contractName, address depl
     vmSafe.writeFile(string.concat(dir, "/", contractName, ".txt"), deploymentStr);
     vmSafe.writeFile(string.concat(dir, "/", contractName, ".json"), json);
 }
+
+/// @notice Load a deployment from its TXT file.
+/// @param vmSafe The safe Forge VM interface
+/// @param contractName The contract name
+/// @return The deployment address
+/// @dev Reverts if no deployment of the contract is stored for the current chain.
+function loadDeployment(VmSafe vmSafe, string memory contractName)
+    view
+    returns (address)
+{
+    string memory dir = string.concat("deployments/", vmSafe.toString(block.chainid));
+    string memory path = string.concat(dir, "/", contractName, ".txt");
+    return vmSafe.parseAddress(vmSafe.readFile(path));
+}
