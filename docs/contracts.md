@@ -183,6 +183,9 @@ As of now, the following models have been implemented:
 
 - Authority: managed by a single address, which has complete power over the consensus. Simple, yet quite vulnerable.
 - Quorum: managed by a generally small, finite set of validators. Consensus is reached by power of the majority.
+- Dave: open to any validator. Each epoch is settled by a tournament that one honest validator is enough to win,
+  under the assumptions stated in [its own document](./dave-consensus.md).
+  It is an `IOutputsMerkleRootValidator` like the other two, but not an `IConsensus`.
 
 ### Dispute Resolution
 
@@ -192,7 +195,7 @@ This situation implies in dishonest behavior for two reasons.
 First, the application runs on a deterministic virtual machine, which means that, for every input, there is only one possible output.
 Second, the inputs are known and agreed upon beforehand, thanks to the `InputBox` contract.
 When such a situation happens, the dispute resolution mechanism employed by the consensus will trigger.
-One such type of consensus is [Dave](https://github.com/cartesi/dave), which is under active development.
+One such type of consensus is Dave, whose tournaments are the PRT contracts of the [Dave](https://github.com/cartesi/dave) repository.
 
 ### Experimental networks
 
