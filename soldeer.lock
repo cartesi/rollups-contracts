@@ -6,10 +6,10 @@ checksum = "6dbd0440446b2ed16ca25e9f1af08fc0c5c1e73e71fee86ae8a00daa774e3817"
 integrity = "4cb7f3777f67fdf4b7d0e2f94d2f93f198b2e5dce718b7062ac7c2c83e1183bd"
 
 [[dependencies]]
-name = "cartesi-machine-solidity-step"
-version = "0.17.0"
-git = "https://github.com/cartesi/machine-solidity-step.git"
-rev = "78ebccd8821a4d3d6107c1db2a9cfaa6387d0443"
+name = "cartesi-prt-contracts"
+version = "3.0.0-beta.2"
+git = "https://github.com/cartesi/dave.git"
+rev = "1afef2d57367f5d910bbc4c837732e4535e4e8b1"
 
 [[dependencies]]
 name = "forge-std"
