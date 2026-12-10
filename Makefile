@@ -404,10 +404,17 @@ devnet devnet-three-level: check-foundry-version $(DEPENDENCIES_STAMP)
 				fi; \
 			fi; \
 		else \
-			echo "💡 Anvil (PID $${anvil_pid}) exited early"; \
+			echo "❌ Anvil (PID $${anvil_pid}) exited early" >&2; \
+			if [ "$${exit_code}" -eq 0 ]; then \
+				exit_code=1; \
+			fi; \
 		fi; \
 		exit "$${exit_code}"; \
 	}; \
+	if $(CAST) chain-id --rpc-url $(ANVIL_RPC_URL) >/dev/null 2>/dev/null; then \
+		echo "❌ Something already answers at $(ANVIL_RPC_URL). Stop it first." >&2; \
+		exit 1; \
+	fi; \
 	trap cleanup EXIT; \
 	echo "🚧 Spawning Anvil..."; \
 	$(ANVIL) $(ANVIL_RUNTIME_OPTS) & \
@@ -417,10 +424,13 @@ devnet devnet-three-level: check-foundry-version $(DEPENDENCIES_STAMP)
 	i=0; \
 	while [ "$$i" -lt 5 ]; do \
 		echo "🚧 Pinging Anvil..."; \
-		if $(CAST) chain-id >/dev/null 2>/dev/null; then \
+		if $(CAST) chain-id --rpc-url $(ANVIL_RPC_URL) >/dev/null 2>/dev/null && kill -0 "$${anvil_pid}" 2>/dev/null; then \
 			echo "✅ Anvil is listening!"; \
 			listening=1; \
 			break; \
+		elif ! kill -0 "$${anvil_pid}" 2>/dev/null; then \
+			echo "❌ Anvil exited before it was listening." >&2; \
+			exit 1; \
 		else \
 			echo "🚧 Anvil is not listening yet. Waiting 1s..."; \
 			sleep 1; \
