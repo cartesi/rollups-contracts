@@ -6,6 +6,12 @@ pragma solidity ^0.8.30;
 import {Script} from "forge-std-1.9.6/src/Script.sol";
 import {VmSafe} from "forge-std-1.9.6/src/Vm.sol";
 
+// The interface of PRT's state transition is imported for its artifact and
+// bindings alone, which this project publishes: no script of this project
+// calls the state transition, and nothing else brings the interface into a
+// build that skips the tests.
+// forge-lint: disable-next-line(unused-import)
+import {ICartesiStateTransition} from "prt-contracts/state-transition/ICartesiStateTransition.sol";
 import {IMultiLevelTournamentFactory} from "prt-contracts/tournament/factories/IMultiLevelTournamentFactory.sol";
 
 import "./utils/CoreContracts.sol" as CoreContracts;
@@ -29,6 +35,10 @@ contract DaveDeploymentScript is Script {
         // script, from its own package. That script records the address its
         // build of PRT gives on this chain, and the address must have been
         // copied to the deployments of this project before this script runs.
+        // The factory is typed by the interface PRT deploys it under, and not
+        // by the `ITournamentFactory` that DaveAppFactory asks for: nothing
+        // else brings `IMultiLevelTournamentFactory`, whose artifact and
+        // bindings this project publishes, into a build that skips the tests.
         IMultiLevelTournamentFactory tournamentFactory = IMultiLevelTournamentFactory(
             loadDeployment(vmSafe, "MultiLevelTournamentFactory")
         );
