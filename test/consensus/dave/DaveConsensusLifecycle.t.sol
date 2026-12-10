@@ -26,7 +26,10 @@ import {
 /// lifecycle suites.
 /// @dev RollupsTest places the core contracts at their CREATE2 addresses, where
 /// the handler then finds them.
-abstract contract DaveConsensusLifecycleTestBase is RollupsTest, DaveConsensusLifecycleVocabulary {
+abstract contract DaveConsensusLifecycleTestBase is
+    RollupsTest,
+    DaveConsensusLifecycleVocabulary
+{
     error WalkStepFailed(uint256 seed, uint256 step, bytes4 action, bytes reason);
 
     struct Kind {
@@ -45,7 +48,8 @@ abstract contract DaveConsensusLifecycleTestBase is RollupsTest, DaveConsensusLi
     bytes4 internal constant ADD_INPUT = IInputBox.addInput.selector;
     bytes4 internal constant STAGE = IDaveConsensus.stageTournamentResult.selector;
     bytes4 internal constant CLAIM = IDaveConsensus.submitSentryClaim.selector;
-    bytes4 internal constant ACCEPT = IDaveConsensus.acceptStagedTournamentResult.selector;
+    bytes4 internal constant ACCEPT =
+        IDaveConsensus.acceptStagedTournamentResult.selector;
     bytes4 internal constant ROTATE = IDaveConsensus.rotateSentry.selector;
     bytes4 internal constant PROVIDE = IDataProvider.provideMerkleRootOfInput.selector;
     bytes4 internal constant FORECLOSE = IApplication.foreclose.selector;
@@ -55,7 +59,8 @@ abstract contract DaveConsensusLifecycleTestBase is RollupsTest, DaveConsensusLi
     bytes4 internal constant ELIMINATE = ITournament.eliminateMatchByTimeout.selector;
     bytes4 internal constant RECOVER = ITournament.tryRecoveringBond.selector;
 
-    bytes4 internal constant FORECLOSED = IApplicationChecker.ApplicationForeclosed.selector;
+    bytes4 internal constant FORECLOSED =
+        IApplicationChecker.ApplicationForeclosed.selector;
     bytes4 internal constant WRONG_EPOCH = IDaveConsensus.IncorrectEpochNumber.selector;
 
     DaveConsensusLifecycleHandler internal handler;
@@ -89,7 +94,10 @@ abstract contract DaveConsensusLifecycleTestBase is RollupsTest, DaveConsensusLi
 
     /// @notice `walks` walks, each from the deployed state, seeded `seed`,
     /// `seed + 1` and so on: a failing walk replays alone under its own seed.
-    function _campaign(uint256 seed, uint256 walks, uint256 depth) internal returns (Evidence memory total) {
+    function _campaign(uint256 seed, uint256 walks, uint256 depth)
+        internal
+        returns (Evidence memory total)
+    {
         total = _evidence();
         uint256 deployed = vm.snapshotState();
         for (uint256 i; i < walks; ++i) {
@@ -111,7 +119,8 @@ abstract contract DaveConsensusLifecycleTestBase is RollupsTest, DaveConsensusLi
         Kind[] memory refusals = _refusals();
         evidence.rejected = new uint256[](refusals.length);
         for (uint256 i; i < refusals.length; ++i) {
-            evidence.rejected[i] = handler.rejected(refusals[i].action, refusals[i].refusal);
+            evidence.rejected[i] =
+                handler.rejected(refusals[i].action, refusals[i].refusal);
         }
     }
 
@@ -128,19 +137,31 @@ abstract contract DaveConsensusLifecycleTestBase is RollupsTest, DaveConsensusLi
         }
         string[] memory actions = _actionNames();
         for (uint256 i; i < actions.length; ++i) {
-            emit log_named_uint(string.concat("performed ", actions[i]), evidence.performed[i]);
+            emit log_named_uint(
+                string.concat("performed ", actions[i]), evidence.performed[i]
+            );
         }
         Kind[] memory refusals = _refusals();
         for (uint256 i; i < refusals.length; ++i) {
-            emit log_named_uint(string.concat("rejected ", refusals[i].label), evidence.rejected[i]);
+            emit log_named_uint(
+                string.concat("rejected ", refusals[i].label), evidence.rejected[i]
+            );
         }
     }
 
-    function _tallied(Evidence memory evidence, Tally kind) internal pure returns (uint256) {
+    function _tallied(Evidence memory evidence, Tally kind)
+        internal
+        pure
+        returns (uint256)
+    {
         return evidence.tallies[uint256(kind)];
     }
 
-    function _performed(Evidence memory evidence, bytes4 action) internal pure returns (uint256) {
+    function _performed(Evidence memory evidence, bytes4 action)
+        internal
+        pure
+        returns (uint256)
+    {
         bytes4[] memory actions = _actions();
         for (uint256 i; i < actions.length; ++i) {
             if (actions[i] == action) {
@@ -150,7 +171,11 @@ abstract contract DaveConsensusLifecycleTestBase is RollupsTest, DaveConsensusLi
         revert("unlisted action");
     }
 
-    function _rejected(Evidence memory evidence, bytes4 action, bytes4 refusal) internal pure returns (uint256) {
+    function _rejected(Evidence memory evidence, bytes4 action, bytes4 refusal)
+        internal
+        pure
+        returns (uint256)
+    {
         Kind[] memory refusals = _refusals();
         for (uint256 i; i < refusals.length; ++i) {
             if (refusals[i].action == action && refusals[i].refusal == refusal) {
@@ -198,16 +223,30 @@ abstract contract DaveConsensusLifecycleTestBase is RollupsTest, DaveConsensusLi
         uint256 next;
         kinds[next++] = _kind(STAGE, FORECLOSED, "stage: ApplicationForeclosed");
         kinds[next++] = _kind(STAGE, WRONG_EPOCH, "stage: IncorrectEpochNumber");
-        kinds[next++] =
-            _kind(STAGE, IDaveConsensus.TournamentResultAlreadyStaged.selector, "stage: TournamentResultAlreadyStaged");
-        kinds[next++] =
-            _kind(STAGE, IDaveConsensus.TournamentNotFinishedYet.selector, "stage: TournamentNotFinishedYet");
-        kinds[next++] = _kind(STAGE, ITournament.TournamentFailedNoWinner.selector, "stage: TournamentFailedNoWinner");
         kinds[next++] = _kind(
-            STAGE, MachineValidationErrors.InvalidSiblingsArrayLength.selector, "stage: InvalidSiblingsArrayLength"
+            STAGE,
+            IDaveConsensus.TournamentResultAlreadyStaged.selector,
+            "stage: TournamentResultAlreadyStaged"
         );
         kinds[next++] = _kind(
-            STAGE, MachineValidationErrors.InvalidMachineMerkleProof.selector, "stage: InvalidMachineMerkleProof"
+            STAGE,
+            IDaveConsensus.TournamentNotFinishedYet.selector,
+            "stage: TournamentNotFinishedYet"
+        );
+        kinds[next++] = _kind(
+            STAGE,
+            ITournament.TournamentFailedNoWinner.selector,
+            "stage: TournamentFailedNoWinner"
+        );
+        kinds[next++] = _kind(
+            STAGE,
+            MachineValidationErrors.InvalidSiblingsArrayLength.selector,
+            "stage: InvalidSiblingsArrayLength"
+        );
+        kinds[next++] = _kind(
+            STAGE,
+            MachineValidationErrors.InvalidMachineMerkleProof.selector,
+            "stage: InvalidMachineMerkleProof"
         );
         kinds[next++] = _kind(
             STAGE,
@@ -220,50 +259,121 @@ abstract contract DaveConsensusLifecycleTestBase is RollupsTest, DaveConsensusLi
             "stage: InvalidPostEpochMachineHtifTohostRegister"
         );
         kinds[next++] = _kind(CLAIM, FORECLOSED, "claim: ApplicationForeclosed");
-        kinds[next++] = _kind(CLAIM, IDaveConsensus.CallerIsNotSentry.selector, "claim: CallerIsNotSentry");
+        kinds[next++] = _kind(
+            CLAIM, IDaveConsensus.CallerIsNotSentry.selector, "claim: CallerIsNotSentry"
+        );
         kinds[next++] = _kind(CLAIM, WRONG_EPOCH, "claim: IncorrectEpochNumber");
-        kinds[next++] = _kind(CLAIM, IDaveConsensus.SentryAlreadyClaimed.selector, "claim: SentryAlreadyClaimed");
+        kinds[next++] = _kind(
+            CLAIM,
+            IDaveConsensus.SentryAlreadyClaimed.selector,
+            "claim: SentryAlreadyClaimed"
+        );
         kinds[next++] = _kind(ACCEPT, FORECLOSED, "accept: ApplicationForeclosed");
         kinds[next++] = _kind(ACCEPT, WRONG_EPOCH, "accept: IncorrectEpochNumber");
-        kinds[next++] =
-            _kind(ACCEPT, IDaveConsensus.TournamentResultNotStaged.selector, "accept: TournamentResultNotStaged");
-        kinds[next++] =
-            _kind(ACCEPT, IDaveConsensus.ClaimStagingPeriodNotOverYet.selector, "accept: ClaimStagingPeriodNotOverYet");
-        kinds[next++] =
-            _kind(ROTATE, IDaveConsensus.CallerIsNotSentryManager.selector, "rotate: CallerIsNotSentryManager");
-        kinds[next++] = _kind(ROTATE, FORECLOSED, "rotate: ApplicationForeclosed");
-        kinds[next++] = _kind(ROTATE, IDaveConsensus.CannotRotateNonSentry.selector, "rotate: CannotRotateNonSentry");
-        kinds[next++] = _kind(ROTATE, ISentryErrors.ZeroSentryAddress.selector, "rotate: ZeroSentryAddress");
-        kinds[next++] = _kind(ROTATE, ISentryErrors.DuplicatedSentryAddress.selector, "rotate: DuplicatedSentryAddress");
-        kinds[next++] = _kind(ADD_INPUT, FORECLOSED, "addInput: ApplicationForeclosed");
-        kinds[next++] = _kind(FORECLOSE, IApplication.NotGuardian.selector, "foreclose: NotGuardian");
-        kinds[next++] = _kind(FORECLOSE, IApplication.Foreclosed.selector, "foreclose: Foreclosed");
-        kinds[next++] = _kind(PROVIDE, IDaveConsensus.InputHashMismatch.selector, "provide: InputHashMismatch");
-        kinds[next++] = _kind(JOIN, ITournament.TournamentIsClosed.selector, "join: TournamentIsClosed");
-        kinds[next++] = _kind(RESPOND, ITournament.TournamentIsFinished.selector, "respond: TournamentIsFinished");
-        kinds[next++] = _kind(RESPOND, ITournament.MatchDoesNotExist.selector, "respond: MatchDoesNotExist");
-        kinds[next++] = _kind(RESPOND, ITournament.MatchCannotBeAdvanced.selector, "respond: MatchCannotBeAdvanced");
-        kinds[next++] =
-            _kind(RESPOND, ITournament.CannotAdvanceTimedOutClock.selector, "respond: CannotAdvanceTimedOutClock");
-        kinds[next++] =
-            _kind(WIN_BY_TIMEOUT, ITournament.TournamentIsFinished.selector, "winByTimeout: TournamentIsFinished");
-        kinds[next++] = _kind(WIN_BY_TIMEOUT, ITournament.MatchDoesNotExist.selector, "winByTimeout: MatchDoesNotExist");
         kinds[next++] = _kind(
-            WIN_BY_TIMEOUT, ITournament.MatchCannotBeWonByTimeout.selector, "winByTimeout: MatchCannotBeWonByTimeout"
+            ACCEPT,
+            IDaveConsensus.TournamentResultNotStaged.selector,
+            "accept: TournamentResultNotStaged"
         );
-        kinds[next++] = _kind(ELIMINATE, ITournament.TournamentIsFinished.selector, "eliminate: TournamentIsFinished");
-        kinds[next++] = _kind(ELIMINATE, ITournament.MatchDoesNotExist.selector, "eliminate: MatchDoesNotExist");
+        kinds[next++] = _kind(
+            ACCEPT,
+            IDaveConsensus.ClaimStagingPeriodNotOverYet.selector,
+            "accept: ClaimStagingPeriodNotOverYet"
+        );
+        kinds[next++] = _kind(
+            ROTATE,
+            IDaveConsensus.CallerIsNotSentryManager.selector,
+            "rotate: CallerIsNotSentryManager"
+        );
+        kinds[next++] = _kind(ROTATE, FORECLOSED, "rotate: ApplicationForeclosed");
+        kinds[next++] = _kind(
+            ROTATE,
+            IDaveConsensus.CannotRotateNonSentry.selector,
+            "rotate: CannotRotateNonSentry"
+        );
+        kinds[next++] = _kind(
+            ROTATE, ISentryErrors.ZeroSentryAddress.selector, "rotate: ZeroSentryAddress"
+        );
+        kinds[next++] = _kind(
+            ROTATE,
+            ISentryErrors.DuplicatedSentryAddress.selector,
+            "rotate: DuplicatedSentryAddress"
+        );
+        kinds[next++] = _kind(ADD_INPUT, FORECLOSED, "addInput: ApplicationForeclosed");
+        kinds[next++] =
+            _kind(FORECLOSE, IApplication.NotGuardian.selector, "foreclose: NotGuardian");
+        kinds[next++] =
+            _kind(FORECLOSE, IApplication.Foreclosed.selector, "foreclose: Foreclosed");
+        kinds[next++] = _kind(
+            PROVIDE,
+            IDaveConsensus.InputHashMismatch.selector,
+            "provide: InputHashMismatch"
+        );
+        kinds[next++] = _kind(
+            JOIN, ITournament.TournamentIsClosed.selector, "join: TournamentIsClosed"
+        );
+        kinds[next++] = _kind(
+            RESPOND,
+            ITournament.TournamentIsFinished.selector,
+            "respond: TournamentIsFinished"
+        );
+        kinds[next++] = _kind(
+            RESPOND, ITournament.MatchDoesNotExist.selector, "respond: MatchDoesNotExist"
+        );
+        kinds[next++] = _kind(
+            RESPOND,
+            ITournament.MatchCannotBeAdvanced.selector,
+            "respond: MatchCannotBeAdvanced"
+        );
+        kinds[next++] = _kind(
+            RESPOND,
+            ITournament.CannotAdvanceTimedOutClock.selector,
+            "respond: CannotAdvanceTimedOutClock"
+        );
+        kinds[next++] = _kind(
+            WIN_BY_TIMEOUT,
+            ITournament.TournamentIsFinished.selector,
+            "winByTimeout: TournamentIsFinished"
+        );
+        kinds[next++] = _kind(
+            WIN_BY_TIMEOUT,
+            ITournament.MatchDoesNotExist.selector,
+            "winByTimeout: MatchDoesNotExist"
+        );
+        kinds[next++] = _kind(
+            WIN_BY_TIMEOUT,
+            ITournament.MatchCannotBeWonByTimeout.selector,
+            "winByTimeout: MatchCannotBeWonByTimeout"
+        );
+        kinds[next++] = _kind(
+            ELIMINATE,
+            ITournament.TournamentIsFinished.selector,
+            "eliminate: TournamentIsFinished"
+        );
+        kinds[next++] = _kind(
+            ELIMINATE,
+            ITournament.MatchDoesNotExist.selector,
+            "eliminate: MatchDoesNotExist"
+        );
         kinds[next++] = _kind(
             ELIMINATE,
             ITournament.MatchCannotBeEliminatedByTimeout.selector,
             "eliminate: MatchCannotBeEliminatedByTimeout"
         );
-        kinds[next++] = _kind(RECOVER, ITournament.TournamentNotFinished.selector, "recover: TournamentNotFinished");
+        kinds[next++] = _kind(
+            RECOVER,
+            ITournament.TournamentNotFinished.selector,
+            "recover: TournamentNotFinished"
+        );
         kinds[next++] = _kind(RECOVER, ITournament.NoWinner.selector, "recover: NoWinner");
         assert(next == kinds.length);
     }
 
-    function _kind(bytes4 action, bytes4 refusal, string memory label) private pure returns (Kind memory) {
+    function _kind(bytes4 action, bytes4 refusal, string memory label)
+        private
+        pure
+        returns (Kind memory)
+    {
         return Kind({action: action, refusal: refusal, label: label});
     }
 
@@ -272,26 +382,36 @@ abstract contract DaveConsensusLifecycleTestBase is RollupsTest, DaveConsensusLi
         names[uint256(Tally.BACKLOGS)] = "backlogs added";
         names[uint256(Tally.JOINS_BEYOND_THE_MODEL)] = "joins beyond the model (skipped)";
         names[uint256(Tally.ROOTS_WON_UNCONTESTED)] = "roots won uncontested";
-        names[uint256(Tally.ROOTS_WON_BY_FIRST_ENTRANT)] = "roots won by the first entrant";
-        names[uint256(Tally.ROOTS_WON_BY_SECOND_ENTRANT)] = "roots won by the second entrant";
+        names[uint256(Tally.ROOTS_WON_BY_FIRST_ENTRANT)] =
+        "roots won by the first entrant";
+        names[uint256(Tally.ROOTS_WON_BY_SECOND_ENTRANT)] =
+        "roots won by the second entrant";
         names[uint256(Tally.ROOTS_LEFT_EMPTY)] = "roots left empty";
-        names[uint256(Tally.ROOTS_LOST_TO_DOUBLE_ELIMINATION)] = "roots lost to double elimination";
+        names[uint256(Tally.ROOTS_LOST_TO_DOUBLE_ELIMINATION)] =
+        "roots lost to double elimination";
         names[uint256(Tally.EPOCHS_STAGED)] = "epochs staged";
-        names[uint256(Tally.EPOCHS_ACCEPTED_BY_AGREEMENT)] = "epochs accepted by agreement";
+        names[uint256(Tally.EPOCHS_ACCEPTED_BY_AGREEMENT)] =
+        "epochs accepted by agreement";
         names[uint256(Tally.EPOCHS_ACCEPTED_BY_PERIOD)] = "epochs accepted by period";
         names[uint256(Tally.EPOCHS_ACCEPTED_WITH_BOTH)] = "epochs accepted with both";
-        names[uint256(Tally.ACCEPTANCES_UNDER_A_REPLACED_REPORT)] = "acceptances under a replaced report";
-        names[uint256(Tally.AGREEING_CLAIMS_AT_ACCEPTANCE)] = "agreeing claims at acceptance";
-        names[uint256(Tally.DISSENTING_CLAIMS_AT_ACCEPTANCE)] = "dissenting claims at acceptance";
+        names[uint256(Tally.ACCEPTANCES_UNDER_A_REPLACED_REPORT)] =
+        "acceptances under a replaced report";
+        names[uint256(Tally.AGREEING_CLAIMS_AT_ACCEPTANCE)] =
+        "agreeing claims at acceptance";
+        names[uint256(Tally.DISSENTING_CLAIMS_AT_ACCEPTANCE)] =
+        "dissenting claims at acceptance";
         names[uint256(Tally.ROTATIONS)] = "rotations";
         names[uint256(Tally.ROTATIONS_OF_A_CLAIMED_SLOT)] = "rotations of a claimed slot";
         names[uint256(Tally.FORECLOSURES)] = "foreclosures";
         names[uint256(Tally.BONDS_RECOVERED)] = "bonds recovered";
-        names[uint256(Tally.BONDS_RECOVERED_WHILE_STAGED)] = "bonds recovered while staged";
-        names[uint256(Tally.BONDS_RECOVERED_FROM_A_RETIRED_ROOT)] = "bonds recovered from a retired root";
+        names[uint256(Tally.BONDS_RECOVERED_WHILE_STAGED)] =
+        "bonds recovered while staged";
+        names[uint256(Tally.BONDS_RECOVERED_FROM_A_RETIRED_ROOT)] =
+        "bonds recovered from a retired root";
         names[uint256(Tally.REPEATED_RECOVERIES)] = "repeated recoveries";
         names[uint256(Tally.EPOCHS_SEALED_AT_CAPACITY)] = "epochs sealed at capacity";
-        names[uint256(Tally.EPOCHS_SEALED_WITH_INPUTS_PENDING)] = "epochs sealed with inputs pending";
+        names[uint256(Tally.EPOCHS_SEALED_WITH_INPUTS_PENDING)] =
+        "epochs sealed with inputs pending";
         names[uint256(Tally.INPUTS_BOUND)] = "inputs bound";
         names[uint256(Tally.INPUTS_PADDED)] = "inputs padded";
         names[uint256(Tally.INPUTS_MISMATCHED)] = "inputs mismatched";
@@ -318,7 +438,9 @@ abstract contract DaveConsensusLifecycleTestBase is RollupsTest, DaveConsensusLi
 contract DaveConsensusLifecycleInvariantTest is DaveConsensusLifecycleTestBase {
     function setUp() public {
         handler = new DaveConsensusLifecycleHandler(3, 6);
-        targetSelector(FuzzSelector({addr: address(handler), selectors: handler.weightedSelectors()}));
+        targetSelector(
+            FuzzSelector({addr: address(handler), selectors: handler.weightedSelectors()})
+        );
         targetContract(address(handler));
     }
 
@@ -335,7 +457,9 @@ contract DaveConsensusLifecycleInvariantTest is DaveConsensusLifecycleTestBase {
 contract DaveConsensusLifecycleNoSentriesInvariantTest is DaveConsensusLifecycleTestBase {
     function setUp() public {
         handler = new DaveConsensusLifecycleHandler(0, 4);
-        targetSelector(FuzzSelector({addr: address(handler), selectors: handler.weightedSelectors()}));
+        targetSelector(
+            FuzzSelector({addr: address(handler), selectors: handler.weightedSelectors()})
+        );
         targetContract(address(handler));
     }
 
@@ -388,19 +512,45 @@ abstract contract DaveConsensusLifecycleWalkTest is DaveConsensusLifecycleTestBa
     /// the default seed reaches.
     function _requireSettlementEvidence(Evidence memory total) internal pure {
         assertGe(_tallied(total, Tally.ROOTS_WON_UNCONTESTED), 10, "uncontested roots");
-        assertGe(_tallied(total, Tally.ROOTS_WON_BY_FIRST_ENTRANT), 3, "first entrant winners");
-        assertGe(_tallied(total, Tally.ROOTS_WON_BY_SECOND_ENTRANT), 1, "second entrant winners");
+        assertGe(
+            _tallied(total, Tally.ROOTS_WON_BY_FIRST_ENTRANT), 3, "first entrant winners"
+        );
+        assertGe(
+            _tallied(total, Tally.ROOTS_WON_BY_SECOND_ENTRANT),
+            1,
+            "second entrant winners"
+        );
         assertGe(_tallied(total, Tally.ROOTS_LEFT_EMPTY), 1, "empty roots");
-        assertGe(_tallied(total, Tally.ROOTS_LOST_TO_DOUBLE_ELIMINATION), 1, "double eliminations");
+        assertGe(
+            _tallied(total, Tally.ROOTS_LOST_TO_DOUBLE_ELIMINATION),
+            1,
+            "double eliminations"
+        );
         assertGe(_tallied(total, Tally.EPOCHS_STAGED), 12, "epochs staged");
-        assertGe(_tallied(total, Tally.ACCEPTANCES_UNDER_A_REPLACED_REPORT), 8, "accepted under a replaced report");
+        assertGe(
+            _tallied(total, Tally.ACCEPTANCES_UNDER_A_REPLACED_REPORT),
+            8,
+            "accepted under a replaced report"
+        );
         assertGe(_tallied(total, Tally.FORECLOSURES), 2, "foreclosures");
-        assertGe(_tallied(total, Tally.BONDS_RECOVERED_WHILE_STAGED), 2, "recoveries while staged");
-        assertGe(_tallied(total, Tally.BONDS_RECOVERED_FROM_A_RETIRED_ROOT), 2, "recoveries from retired roots");
+        assertGe(
+            _tallied(total, Tally.BONDS_RECOVERED_WHILE_STAGED),
+            2,
+            "recoveries while staged"
+        );
+        assertGe(
+            _tallied(total, Tally.BONDS_RECOVERED_FROM_A_RETIRED_ROOT),
+            2,
+            "recoveries from retired roots"
+        );
         assertGe(_tallied(total, Tally.REPEATED_RECOVERIES), 30, "repeated recoveries");
         assertGe(_tallied(total, Tally.BACKLOGS), 2, "backlogs");
         assertGe(_tallied(total, Tally.EPOCHS_SEALED_AT_CAPACITY), 1, "spans at capacity");
-        assertGe(_tallied(total, Tally.EPOCHS_SEALED_WITH_INPUTS_PENDING), 1, "spans leaving inputs pending");
+        assertGe(
+            _tallied(total, Tally.EPOCHS_SEALED_WITH_INPUTS_PENDING),
+            1,
+            "spans leaving inputs pending"
+        );
         assertGe(_tallied(total, Tally.INPUTS_BOUND), 4, "inputs bound");
         assertGe(_tallied(total, Tally.INPUTS_PADDED), 20, "inputs padded");
         assertGe(_tallied(total, Tally.INPUTS_MISMATCHED), 6, "inputs mismatched");
@@ -408,43 +558,95 @@ abstract contract DaveConsensusLifecycleWalkTest is DaveConsensusLifecycleTestBa
 
         assertGe(_rejected(total, STAGE, FORECLOSED), 5, "staging after foreclosure");
         assertGe(_rejected(total, STAGE, WRONG_EPOCH), 15, "staging a wrong epoch");
-        assertGe(_rejected(total, STAGE, IDaveConsensus.TournamentResultAlreadyStaged.selector), 20, "staging twice");
-        assertGe(_rejected(total, STAGE, IDaveConsensus.TournamentNotFinishedYet.selector), 20, "staging too early");
-        assertGe(_rejected(total, STAGE, ITournament.TournamentFailedNoWinner.selector), 3, "staging a failed root");
         assertGe(
-            _rejected(total, STAGE, MachineValidationErrors.InvalidSiblingsArrayLength.selector),
+            _rejected(
+                total, STAGE, IDaveConsensus.TournamentResultAlreadyStaged.selector
+            ),
+            20,
+            "staging twice"
+        );
+        assertGe(
+            _rejected(total, STAGE, IDaveConsensus.TournamentNotFinishedYet.selector),
+            20,
+            "staging too early"
+        );
+        assertGe(
+            _rejected(total, STAGE, ITournament.TournamentFailedNoWinner.selector),
+            3,
+            "staging a failed root"
+        );
+        assertGe(
+            _rejected(
+                total, STAGE, MachineValidationErrors.InvalidSiblingsArrayLength.selector
+            ),
             1,
             "staging a malformed proof"
         );
         assertGe(
-            _rejected(total, STAGE, MachineValidationErrors.InvalidMachineMerkleProof.selector),
+            _rejected(
+                total, STAGE, MachineValidationErrors.InvalidMachineMerkleProof.selector
+            ),
             6,
             "staging an unbound proof"
         );
         assertGe(
-            _rejected(total, STAGE, MachineValidationErrors.InvalidPostEpochMachineIflagsYRegister.selector),
+            _rejected(
+                total,
+                STAGE,
+                MachineValidationErrors.InvalidPostEpochMachineIflagsYRegister.selector
+            ),
             4,
             "staging a state with iflags.Y unset"
         );
         assertGe(
-            _rejected(total, STAGE, MachineValidationErrors.InvalidPostEpochMachineHtifTohostRegister.selector),
+            _rejected(
+                total,
+                STAGE,
+                MachineValidationErrors.InvalidPostEpochMachineHtifTohostRegister.selector
+            ),
             1,
             "staging a state that did not accept its input"
         );
         assertGe(_rejected(total, CLAIM, FORECLOSED), 5, "claims after foreclosure");
-        assertGe(_rejected(total, CLAIM, IDaveConsensus.CallerIsNotSentry.selector), 20, "claims by non-sentries");
+        assertGe(
+            _rejected(total, CLAIM, IDaveConsensus.CallerIsNotSentry.selector),
+            20,
+            "claims by non-sentries"
+        );
         assertGe(_rejected(total, ACCEPT, FORECLOSED), 4, "acceptance after foreclosure");
         assertGe(_rejected(total, ACCEPT, WRONG_EPOCH), 10, "accepting a wrong epoch");
-        assertGe(_rejected(total, ACCEPT, IDaveConsensus.TournamentResultNotStaged.selector), 40, "accepting unstaged");
         assertGe(
-            _rejected(total, ROTATE, IDaveConsensus.CallerIsNotSentryManager.selector), 4, "rotations by non-managers"
+            _rejected(total, ACCEPT, IDaveConsensus.TournamentResultNotStaged.selector),
+            40,
+            "accepting unstaged"
+        );
+        assertGe(
+            _rejected(total, ROTATE, IDaveConsensus.CallerIsNotSentryManager.selector),
+            4,
+            "rotations by non-managers"
         );
         assertGe(_rejected(total, ROTATE, FORECLOSED), 4, "rotations after foreclosure");
         assertGe(_rejected(total, ADD_INPUT, FORECLOSED), 4, "inputs after foreclosure");
-        assertGe(_rejected(total, FORECLOSE, IApplication.NotGuardian.selector), 20, "foreclosure by non-guardians");
-        assertGe(_rejected(total, FORECLOSE, IApplication.Foreclosed.selector), 1, "second foreclosures");
-        assertGe(_rejected(total, RECOVER, ITournament.TournamentNotFinished.selector), 6, "recovery of a live root");
-        assertGe(_rejected(total, RECOVER, ITournament.NoWinner.selector), 3, "recovery without a winner");
+        assertGe(
+            _rejected(total, FORECLOSE, IApplication.NotGuardian.selector),
+            20,
+            "foreclosure by non-guardians"
+        );
+        assertGe(
+            _rejected(total, FORECLOSE, IApplication.Foreclosed.selector),
+            1,
+            "second foreclosures"
+        );
+        assertGe(
+            _rejected(total, RECOVER, ITournament.TournamentNotFinished.selector),
+            6,
+            "recovery of a live root"
+        );
+        assertGe(
+            _rejected(total, RECOVER, ITournament.NoWinner.selector),
+            3,
+            "recovery without a winner"
+        );
     }
 }
 
@@ -455,19 +657,57 @@ contract DaveConsensusLifecycleThreeSentriesWalkTest is DaveConsensusLifecycleWa
 
     function _requireEvidence(Evidence memory total) internal pure override {
         _requireSettlementEvidence(total);
-        assertGe(_tallied(total, Tally.EPOCHS_ACCEPTED_BY_AGREEMENT), 3, "accepted by agreement");
-        assertGe(_tallied(total, Tally.EPOCHS_ACCEPTED_BY_PERIOD), 5, "accepted by period");
-        assertGe(_tallied(total, Tally.EPOCHS_ACCEPTED_WITH_BOTH), 2, "accepted with both");
-        assertGe(_tallied(total, Tally.AGREEING_CLAIMS_AT_ACCEPTANCE), 25, "agreeing claims");
-        assertGe(_tallied(total, Tally.DISSENTING_CLAIMS_AT_ACCEPTANCE), 4, "dissenting claims");
+        assertGe(
+            _tallied(total, Tally.EPOCHS_ACCEPTED_BY_AGREEMENT),
+            3,
+            "accepted by agreement"
+        );
+        assertGe(
+            _tallied(total, Tally.EPOCHS_ACCEPTED_BY_PERIOD), 5, "accepted by period"
+        );
+        assertGe(
+            _tallied(total, Tally.EPOCHS_ACCEPTED_WITH_BOTH), 2, "accepted with both"
+        );
+        assertGe(
+            _tallied(total, Tally.AGREEING_CLAIMS_AT_ACCEPTANCE), 25, "agreeing claims"
+        );
+        assertGe(
+            _tallied(total, Tally.DISSENTING_CLAIMS_AT_ACCEPTANCE), 4, "dissenting claims"
+        );
         assertGe(_tallied(total, Tally.ROTATIONS), 30, "rotations");
-        assertGe(_tallied(total, Tally.ROTATIONS_OF_A_CLAIMED_SLOT), 15, "rotations of a claimed slot");
-        assertGe(_rejected(total, ACCEPT, IDaveConsensus.ClaimStagingPeriodNotOverYet.selector), 1, "early acceptance");
+        assertGe(
+            _tallied(total, Tally.ROTATIONS_OF_A_CLAIMED_SLOT),
+            15,
+            "rotations of a claimed slot"
+        );
+        assertGe(
+            _rejected(
+                total, ACCEPT, IDaveConsensus.ClaimStagingPeriodNotOverYet.selector
+            ),
+            1,
+            "early acceptance"
+        );
         assertGe(_rejected(total, CLAIM, WRONG_EPOCH), 10, "claims for a wrong epoch");
-        assertGe(_rejected(total, CLAIM, IDaveConsensus.SentryAlreadyClaimed.selector), 25, "second claims");
-        assertGe(_rejected(total, ROTATE, IDaveConsensus.CannotRotateNonSentry.selector), 3, "rotating a non-sentry");
-        assertGe(_rejected(total, ROTATE, ISentryErrors.ZeroSentryAddress.selector), 1, "rotating to zero");
-        assertGe(_rejected(total, ROTATE, ISentryErrors.DuplicatedSentryAddress.selector), 3, "rotating to a sentry");
+        assertGe(
+            _rejected(total, CLAIM, IDaveConsensus.SentryAlreadyClaimed.selector),
+            25,
+            "second claims"
+        );
+        assertGe(
+            _rejected(total, ROTATE, IDaveConsensus.CannotRotateNonSentry.selector),
+            3,
+            "rotating a non-sentry"
+        );
+        assertGe(
+            _rejected(total, ROTATE, ISentryErrors.ZeroSentryAddress.selector),
+            1,
+            "rotating to zero"
+        );
+        assertGe(
+            _rejected(total, ROTATE, ISentryErrors.DuplicatedSentryAddress.selector),
+            3,
+            "rotating to a sentry"
+        );
     }
 }
 
@@ -479,13 +719,31 @@ contract DaveConsensusLifecycleNoSentriesWalkTest is DaveConsensusLifecycleWalkT
     function _requireEvidence(Evidence memory total) internal pure override {
         _requireSettlementEvidence(total);
         // Without sentries nothing is ever accepted ahead of the period.
-        assertEq(_tallied(total, Tally.EPOCHS_ACCEPTED_BY_AGREEMENT), 0, "accepted by agreement");
-        assertEq(_tallied(total, Tally.EPOCHS_ACCEPTED_WITH_BOTH), 0, "accepted with both");
-        assertGe(_tallied(total, Tally.EPOCHS_ACCEPTED_BY_PERIOD), 10, "accepted by period");
+        assertEq(
+            _tallied(total, Tally.EPOCHS_ACCEPTED_BY_AGREEMENT),
+            0,
+            "accepted by agreement"
+        );
+        assertEq(
+            _tallied(total, Tally.EPOCHS_ACCEPTED_WITH_BOTH), 0, "accepted with both"
+        );
+        assertGe(
+            _tallied(total, Tally.EPOCHS_ACCEPTED_BY_PERIOD), 10, "accepted by period"
+        );
         assertEq(_performed(total, CLAIM), 0, "claims");
         assertEq(_performed(total, ROTATE), 0, "rotations");
-        assertGe(_rejected(total, ACCEPT, IDaveConsensus.ClaimStagingPeriodNotOverYet.selector), 3, "early acceptance");
-        assertGe(_rejected(total, ROTATE, IDaveConsensus.CannotRotateNonSentry.selector), 40, "rotating a non-sentry");
+        assertGe(
+            _rejected(
+                total, ACCEPT, IDaveConsensus.ClaimStagingPeriodNotOverYet.selector
+            ),
+            3,
+            "early acceptance"
+        );
+        assertGe(
+            _rejected(total, ROTATE, IDaveConsensus.CannotRotateNonSentry.selector),
+            40,
+            "rotating a non-sentry"
+        );
     }
 }
 
@@ -498,10 +756,24 @@ contract DaveConsensusLifecycleZeroPeriodWalkTest is DaveConsensusLifecycleWalkT
 
     function _requireEvidence(Evidence memory total) internal pure override {
         _requireSettlementEvidence(total);
-        assertEq(_tallied(total, Tally.EPOCHS_ACCEPTED_BY_AGREEMENT), 0, "accepted by agreement");
-        assertGe(_tallied(total, Tally.EPOCHS_ACCEPTED_BY_PERIOD), 4, "accepted by period");
-        assertGe(_tallied(total, Tally.EPOCHS_ACCEPTED_WITH_BOTH), 8, "accepted with both");
-        assertEq(_rejected(total, ACCEPT, IDaveConsensus.ClaimStagingPeriodNotOverYet.selector), 0, "early acceptance");
+        assertEq(
+            _tallied(total, Tally.EPOCHS_ACCEPTED_BY_AGREEMENT),
+            0,
+            "accepted by agreement"
+        );
+        assertGe(
+            _tallied(total, Tally.EPOCHS_ACCEPTED_BY_PERIOD), 4, "accepted by period"
+        );
+        assertGe(
+            _tallied(total, Tally.EPOCHS_ACCEPTED_WITH_BOTH), 8, "accepted with both"
+        );
+        assertEq(
+            _rejected(
+                total, ACCEPT, IDaveConsensus.ClaimStagingPeriodNotOverYet.selector
+            ),
+            0,
+            "early acceptance"
+        );
     }
 }
 
@@ -544,9 +816,16 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
         handler.acceptAs(BYSTANDER, 0, REPORT_UNTOUCHED);
         _succeeded(ACCEPT);
 
-        assertEq(consensus.getLastFinalizedMachineMerkleRoot(app), handler.stateOf(SETTLING_TWO));
-        assertTrue(consensus.isOutputsMerkleRootValid(app, handler.outputsRootOf(SETTLING_TWO)));
-        assertFalse(consensus.isOutputsMerkleRootValid(app, handler.outputsRootOf(SETTLING_ONE)));
+        assertEq(
+            consensus.getLastFinalizedMachineMerkleRoot(app),
+            handler.stateOf(SETTLING_TWO)
+        );
+        assertTrue(
+            consensus.isOutputsMerkleRootValid(app, handler.outputsRootOf(SETTLING_TWO))
+        );
+        assertFalse(
+            consensus.isOutputsMerkleRootValid(app, handler.outputsRootOf(SETTLING_ONE))
+        );
         assertEq(handler.tally(Tally.ROOTS_WON_UNCONTESTED), 1);
         assertEq(handler.tally(Tally.EPOCHS_ACCEPTED_BY_PERIOD), 1);
     }
@@ -603,7 +882,10 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
         handler.elapseBy(PERIOD);
         handler.acceptAs(BYSTANDER, 0, REPORT_UNTOUCHED);
         _succeeded(ACCEPT);
-        assertEq(consensus.getLastFinalizedMachineMerkleRoot(app), handler.stateOf(SETTLING_ONE));
+        assertEq(
+            consensus.getLastFinalizedMachineMerkleRoot(app),
+            handler.stateOf(SETTLING_ONE)
+        );
     }
 
     function testRespondingFirstEntrantOutlastsASilentSecond() public {
@@ -636,7 +918,10 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
         handler.elapseBy(PERIOD);
         handler.acceptAs(BYSTANDER, 0, REPORT_UNTOUCHED);
         _succeeded(ACCEPT);
-        assertEq(consensus.getLastFinalizedMachineMerkleRoot(app), handler.stateOf(SETTLING_ONE));
+        assertEq(
+            consensus.getLastFinalizedMachineMerkleRoot(app),
+            handler.stateOf(SETTLING_ONE)
+        );
     }
 
     function testDoubleEliminationLeavesNoWinnerToStage() public {
@@ -713,7 +998,9 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
         _succeeded(ACCEPT);
 
         assertEq(consensus.getLastFinalizedMachineMerkleRoot(app), state);
-        assertFalse(consensus.isOutputsMerkleRootValid(app, handler.outputsRootOf(SETTLING_TWO)));
+        assertFalse(
+            consensus.isOutputsMerkleRootValid(app, handler.outputsRootOf(SETTLING_TWO))
+        );
         assertEq(handler.tally(Tally.EPOCHS_ACCEPTED_BY_PERIOD), 1);
         assertEq(handler.tally(Tally.AGREEING_CLAIMS_AT_ACCEPTANCE), 2);
         assertEq(handler.tally(Tally.DISSENTING_CLAIMS_AT_ACCEPTANCE), 1);
@@ -754,7 +1041,8 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
     }
 
     function testAcceptanceSettlesTheSnapshotWhateverTheTournamentReports() public {
-        uint8[3] memory reports = [REPORT_ANOTHER_WINNER, REPORT_FAILED_ROOT, REPORT_REVERTS];
+        uint8[3] memory reports =
+            [REPORT_ANOTHER_WINNER, REPORT_FAILED_ROOT, REPORT_REVERTS];
         for (uint256 i; i < reports.length; ++i) {
             uint8 machine = i % 2 == 0 ? SETTLING_ONE : SETTLING_TWO;
             handler.joinRootWith(machine);
@@ -764,7 +1052,9 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
             handler.elapseBy(PERIOD);
             handler.acceptAs(BYSTANDER, i, reports[i]);
             _succeeded(ACCEPT);
-            assertEq(consensus.getLastFinalizedMachineMerkleRoot(app), handler.stateOf(machine));
+            assertEq(
+                consensus.getLastFinalizedMachineMerkleRoot(app), handler.stateOf(machine)
+            );
         }
         assertEq(handler.tally(Tally.ACCEPTANCES_UNDER_A_REPLACED_REPORT), 3);
     }
@@ -798,7 +1088,10 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
         handler.elapseBy(PERIOD);
         handler.acceptAs(BYSTANDER, 0, REPORT_UNTOUCHED);
         _succeeded(ACCEPT);
-        assertEq(consensus.getLastFinalizedMachineMerkleRoot(app), handler.stateOf(SETTLING_ONE));
+        assertEq(
+            consensus.getLastFinalizedMachineMerkleRoot(app),
+            handler.stateOf(SETTLING_ONE)
+        );
     }
 
     function testBacklogSealsOneCapacitySpanPerEpoch() public {
@@ -808,7 +1101,8 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
 
         handler.settleEpochWith(SETTLING_ONE);
         handler.assertModel();
-        (uint256 epochNumber, uint256 lower, uint256 upper,,,,,) = consensus.getCurrentSealedEpoch();
+        (uint256 epochNumber, uint256 lower, uint256 upper,,,,,) =
+            consensus.getCurrentSealedEpoch();
         assertEq(epochNumber, 1);
         assertEq(lower, 0);
         assertEq(upper, EPOCH_INPUT_CAPACITY);
@@ -964,7 +1258,9 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
 
         // The staged result never settled, and its inputs never finalized.
         assertEq(consensus.getLastFinalizedMachineMerkleRoot(app), bytes32(0));
-        assertFalse(consensus.isOutputsMerkleRootValid(app, handler.outputsRootOf(SETTLING_ONE)));
+        assertFalse(
+            consensus.isOutputsMerkleRootValid(app, handler.outputsRootOf(SETTLING_ONE))
+        );
         assertFalse(consensus.wasInputFinalized(app, 0, 0));
 
         // The retired dispute still pays its winner.
@@ -1004,11 +1300,16 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
             assertFalse(isFailed);
 
             // Its own proof where the state has one, a settling proof otherwise.
-            handler.stageAs(BYSTANDER, 0, winners[i] == UNPROVABLE ? SETTLING_ONE : winners[i], INTACT);
+            handler.stageAs(
+                BYSTANDER, 0, winners[i] == UNPROVABLE ? SETTLING_ONE : winners[i], INTACT
+            );
             assertEq(handler.rejected(STAGE, verdicts[i]), 1);
             handler.stageAs(BYSTANDER, 0, SETTLING_TWO, INTACT);
             assertEq(
-                handler.rejected(STAGE, MachineValidationErrors.InvalidMachineMerkleProof.selector), i == 2 ? 2 : 1
+                handler.rejected(
+                    STAGE, MachineValidationErrors.InvalidMachineMerkleProof.selector
+                ),
+                i == 2 ? 2 : 1
             );
             assertEq(handler.performed(STAGE), 0);
             handler.assertModel();
@@ -1036,13 +1337,21 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
         handler.elapseBy(PERIOD);
         handler.acceptAs(BYSTANDER, 0, REPORT_UNTOUCHED);
         _succeeded(ACCEPT);
-        assertTrue(consensus.isOutputsMerkleRootValid(app, handler.outputsRootOf(SETTLING_ONE)));
-        assertFalse(consensus.isOutputsMerkleRootValid(app, ~handler.outputsRootOf(SETTLING_ONE)));
+        assertTrue(
+            consensus.isOutputsMerkleRootValid(app, handler.outputsRootOf(SETTLING_ONE))
+        );
+        assertFalse(
+            consensus.isOutputsMerkleRootValid(app, ~handler.outputsRootOf(SETTLING_ONE))
+        );
     }
 
     /// @notice The last directed call was one the model allowed.
     function _succeeded(bytes4 action) private {
-        assertEq(handler.performed(action), ++_expectedPerformed[action], "the call was expected to succeed");
+        assertEq(
+            handler.performed(action),
+            ++_expectedPerformed[action],
+            "the call was expected to succeed"
+        );
         handler.assertModel();
     }
 
@@ -1057,16 +1366,25 @@ contract DaveConsensusLifecycleScheduleTest is DaveConsensusLifecycleTestBase {
     }
 
     /// @notice The current sealed epoch's number and input bounds.
-    function _assertSealed(uint256 epochNumber, uint256 lower, uint256 upper) private view {
-        (uint256 actualEpochNumber, uint256 actualLower, uint256 actualUpper,,,,,) = consensus.getCurrentSealedEpoch();
+    function _assertSealed(uint256 epochNumber, uint256 lower, uint256 upper)
+        private
+        view
+    {
+        (uint256 actualEpochNumber, uint256 actualLower, uint256 actualUpper,,,,,) =
+            consensus.getCurrentSealedEpoch();
         assertEq(actualEpochNumber, epochNumber, "epoch number");
         assertEq(actualLower, lower, "lower bound");
         assertEq(actualUpper, upper, "upper bound");
     }
 
     function _stagedSnapshot() private view returns (bytes32) {
-        (,,,, bool isStaged, uint256 stagingBlock, Machine.Hash state, bytes32 outputsRoot) =
-            consensus.getCurrentSealedEpoch();
+        (
+            ,,,,
+            bool isStaged,
+            uint256 stagingBlock,
+            Machine.Hash state,
+            bytes32 outputsRoot
+        ) = consensus.getCurrentSealedEpoch();
         return keccak256(abi.encode(isStaged, stagingBlock, state, outputsRoot));
     }
 }

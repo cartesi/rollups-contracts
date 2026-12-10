@@ -6,9 +6,9 @@ pragma solidity ^0.8.30;
 import {BinaryMerkleTreeErrors} from "../../common/BinaryMerkleTreeErrors.sol";
 import {MachineValidationErrors} from "../../common/MachineValidationErrors.sol";
 import {MachineValidityProof} from "../../common/MachineValidityProof.sol";
-import {IOutputsMerkleRootValidator} from "../IOutputsMerkleRootValidator.sol";
 import {IApplicationChecker} from "../../dapp/IApplicationChecker.sol";
 import {IInputBox} from "../../inputs/IInputBox.sol";
+import {IOutputsMerkleRootValidator} from "../IOutputsMerkleRootValidator.sol";
 
 import {IDataProvider} from "prt-contracts/IDataProvider.sol";
 import {ITournament} from "prt-contracts/ITournament.sol";
@@ -63,7 +63,9 @@ interface IDaveConsensus is
     /// @param inputBox the input box contract
     /// @param appContract the application contract
     /// @param tournamentFactory the tournament factory contract
-    event ConsensusCreation(IInputBox inputBox, address appContract, ITournamentFactory tournamentFactory);
+    event ConsensusCreation(
+        IInputBox inputBox, address appContract, ITournamentFactory tournamentFactory
+    );
 
     /// @notice An epoch was sealed
     /// @param epochNumber the sealed epoch number
@@ -112,7 +114,9 @@ interface IDaveConsensus is
     /// And, in the instant right after the rotation, it is also guaranteed that
     /// `getSentryId(oldSentry) == 0`, `getSentryId(newSentry) == sentryId`, and `getSentryById(sentryId) == newSentry`.
     /// Furthermore, the number of sentries is unchanged all other sentries keep their IDs and addresses.
-    event SentryRotation(uint256 indexed sentryId, address indexed oldSentry, address indexed newSentry);
+    event SentryRotation(
+        uint256 indexed sentryId, address indexed oldSentry, address indexed newSentry
+    );
 
     /// @notice Received epoch number is different from actual
     /// @param received The epoch number received as argument
@@ -131,7 +135,9 @@ interface IDaveConsensus is
     /// @notice The tournament result was staged but the claim staging period is not over yet.
     /// @param numberOfBlocksAfterStaging The number of blocks since the claim was staged
     /// @param claimStagingPeriod The claim staging period, in number of blocks
-    error ClaimStagingPeriodNotOverYet(uint256 numberOfBlocksAfterStaging, uint256 claimStagingPeriod);
+    error ClaimStagingPeriodNotOverYet(
+        uint256 numberOfBlocksAfterStaging, uint256 claimStagingPeriod
+    );
 
     /// @notice Hash of received input blob is different from stored on-chain
     /// @param fromReceivedInput Hash of received input blob
@@ -210,15 +216,18 @@ interface IDaveConsensus is
     /// @param sentryId The sentry ID
     /// @dev You can obtain the ID of a sentry by its address through the `getSentryId` function
     /// or the address of a sentry by its ID through the `getSentryById` function.
-    function hasSentryClaimedInEpoch(uint256 epochNumber, uint256 sentryId) external view returns (bool);
+    function hasSentryClaimedInEpoch(uint256 epochNumber, uint256 sentryId)
+        external
+        view
+        returns (bool);
 
     /// @notice Get the number of sentries that have claimed a given post-epoch machine state in a given epoch.
     /// @param epochNumber The epoch number
     /// @param postEpochMachineStateHash The post-epoch machine state hash
-    function getSentryClaimCount(uint256 epochNumber, Machine.Hash postEpochMachineStateHash)
-        external
-        view
-        returns (uint256);
+    function getSentryClaimCount(
+        uint256 epochNumber,
+        Machine.Hash postEpochMachineStateHash
+    ) external view returns (uint256);
 
     /// @notice As a sentry manager, rotate a sentry.
     /// @param currentSentry The current sentry address
@@ -293,7 +302,10 @@ interface IDaveConsensus is
     /// @dev On success, stores the staged result and emits an `EpochStaged`
     /// event. Bond recovery is a separate permissionless action on the
     /// tournament and cannot affect staging.
-    function stageTournamentResult(uint256 epochNumber, MachineValidityProof calldata proof) external;
+    function stageTournamentResult(
+        uint256 epochNumber,
+        MachineValidityProof calldata proof
+    ) external;
 
     /// @notice As a sentry, claim the post-epoch machine state hash for the current sealed epoch.
     /// If all sentries claim the same post-epoch machine state hash as the staged tournament result,
@@ -302,7 +314,10 @@ interface IDaveConsensus is
     /// @param epochNumber The current sealed epoch number (used to avoid race conditions)
     /// @param postEpochMachineStateHash The post-epoch machine state hash
     /// @dev On success, emits a `SentryClaim` event.
-    function submitSentryClaim(uint256 epochNumber, Machine.Hash postEpochMachineStateHash) external;
+    function submitSentryClaim(
+        uint256 epochNumber,
+        Machine.Hash postEpochMachineStateHash
+    ) external;
 
     /// @notice Check whether the staged tournament result of the current sealed epoch can be accepted.
     /// @return isTournamentResultStaged Whether the tournament result (if there is one) is staged

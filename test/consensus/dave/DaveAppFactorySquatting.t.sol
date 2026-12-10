@@ -5,9 +5,9 @@ pragma solidity ^0.8.30;
 
 import {WithdrawalConfig} from "../../../src/common/WithdrawalConfig.sol";
 import {IOutputsMerkleRootValidator} from "../../../src/consensus/IOutputsMerkleRootValidator.sol";
+import {DaveAppFactory} from "../../../src/consensus/dave/DaveAppFactory.sol";
 import {RollupsTest} from "../../util/RollupsTest.sol";
 import {ITournamentFactory} from "prt-contracts/ITournamentFactory.sol";
-import {DaveAppFactory} from "../../../src/consensus/dave/DaveAppFactory.sol";
 
 /// @notice The factory's address prediction, with no deployment: the views
 /// validate nothing, so no argument is assumed valid. What a reserved
@@ -27,10 +27,15 @@ contract DaveAppFactorySquattingTest is RollupsTest {
 
     DaveAppFactory factory;
     ITournamentFactory constant TOURNAMENT_FACTORY = ITournamentFactory(address(0x100));
-    IOutputsMerkleRootValidator constant NO_VALIDATOR = IOutputsMerkleRootValidator(address(0));
+    IOutputsMerkleRootValidator constant NO_VALIDATOR =
+        IOutputsMerkleRootValidator(address(0));
 
     function setUp() external {
-        factory = new DaveAppFactory(_contracts.core.inputBox, _contracts.core.applicationFactory, TOURNAMENT_FACTORY);
+        factory = new DaveAppFactory(
+            _contracts.core.inputBox,
+            _contracts.core.applicationFactory,
+            TOURNAMENT_FACTORY
+        );
     }
 
     /// @notice The salt the factory hands the application factory, which
@@ -56,7 +61,12 @@ contract DaveAppFactorySquattingTest is RollupsTest {
         bytes32 salt
     ) external view {
         (address predicted,) = factory.calculateDaveAppAddress(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt
         );
         assertEq(
             predicted,
@@ -80,10 +90,10 @@ contract DaveAppFactorySquattingTest is RollupsTest {
     // left out of an address. The test above cannot catch that either, since
     // its salt mirrors the factory's.
 
-    function testFuzzTheTemplateHashMovesBothAddresses(Arguments calldata arguments, bytes32 otherTemplateHash)
-        external
-        view
-    {
+    function testFuzzTheTemplateHashMovesBothAddresses(
+        Arguments calldata arguments,
+        bytes32 otherTemplateHash
+    ) external view {
         vm.assume(otherTemplateHash != arguments.templateHash);
         Arguments memory other = arguments;
         other.templateHash = otherTemplateHash;
@@ -100,21 +110,24 @@ contract DaveAppFactorySquattingTest is RollupsTest {
         _assertBothAddressesMove(arguments, other);
     }
 
-    function testFuzzTheSentryManagerMovesBothAddresses(Arguments calldata arguments, address otherSentryManager)
-        external
-        view
-    {
+    function testFuzzTheSentryManagerMovesBothAddresses(
+        Arguments calldata arguments,
+        address otherSentryManager
+    ) external view {
         vm.assume(otherSentryManager != arguments.sentryManager);
         Arguments memory other = arguments;
         other.sentryManager = otherSentryManager;
         _assertBothAddressesMove(arguments, other);
     }
 
-    function testFuzzTheSentriesMoveBothAddresses(Arguments calldata arguments, address[] calldata otherSentries)
-        external
-        view
-    {
-        vm.assume(keccak256(abi.encode(otherSentries)) != keccak256(abi.encode(arguments.sentries)));
+    function testFuzzTheSentriesMoveBothAddresses(
+        Arguments calldata arguments,
+        address[] calldata otherSentries
+    ) external view {
+        vm.assume(
+            keccak256(abi.encode(otherSentries))
+                != keccak256(abi.encode(arguments.sentries))
+        );
         Arguments memory other = arguments;
         other.sentries = otherSentries;
         _assertBothAddressesMove(arguments, other);
@@ -124,20 +137,30 @@ contract DaveAppFactorySquattingTest is RollupsTest {
         Arguments calldata arguments,
         WithdrawalConfig calldata otherWithdrawalConfig
     ) external view {
-        vm.assume(keccak256(abi.encode(otherWithdrawalConfig)) != keccak256(abi.encode(arguments.withdrawalConfig)));
+        vm.assume(
+            keccak256(abi.encode(otherWithdrawalConfig))
+            != keccak256(abi.encode(arguments.withdrawalConfig))
+        );
         Arguments memory other = arguments;
         other.withdrawalConfig = otherWithdrawalConfig;
         _assertBothAddressesMove(arguments, other);
     }
 
-    function testFuzzTheSaltMovesBothAddresses(Arguments calldata arguments, bytes32 otherSalt) external view {
+    function testFuzzTheSaltMovesBothAddresses(
+        Arguments calldata arguments,
+        bytes32 otherSalt
+    ) external view {
         vm.assume(otherSalt != arguments.salt);
         Arguments memory other = arguments;
         other.salt = otherSalt;
         _assertBothAddressesMove(arguments, other);
     }
 
-    function _predict(Arguments memory arguments) private view returns (address, address) {
+    function _predict(Arguments memory arguments)
+        private
+        view
+        returns (address, address)
+    {
         return factory.calculateDaveAppAddress(
             arguments.templateHash,
             arguments.claimStagingPeriod,
@@ -148,7 +171,10 @@ contract DaveAppFactorySquattingTest is RollupsTest {
         );
     }
 
-    function _assertBothAddressesMove(Arguments memory arguments, Arguments memory other) private view {
+    function _assertBothAddressesMove(Arguments memory arguments, Arguments memory other)
+        private
+        view
+    {
         (address application, address consensus) = _predict(arguments);
         (address otherApplication, address otherConsensus) = _predict(other);
         assertNotEq(application, otherApplication, "the application address did not move");

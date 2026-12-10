@@ -8,13 +8,13 @@ import {IERC165} from "@openzeppelin-contracts-5.2.0/utils/introspection/IERC165
 import {BitMaps} from "@openzeppelin-contracts-5.2.0/utils/structs/BitMaps.sol";
 
 import {MachineValidityProof} from "../../common/MachineValidityProof.sol";
-import {IOutputsMerkleRootValidator} from "../IOutputsMerkleRootValidator.sol";
 import {ApplicationChecker} from "../../dapp/ApplicationChecker.sol";
 import {IInputBox} from "../../inputs/IInputBox.sol";
 import {LibBinaryMerkleTree} from "../../library/LibBinaryMerkleTree.sol";
 import {LibKeccak256} from "../../library/LibKeccak256.sol";
 import {LibMachineValidityProof} from "../../library/LibMachineValidityProof.sol";
 import {LibMath} from "../../library/LibMath.sol";
+import {IOutputsMerkleRootValidator} from "../IOutputsMerkleRootValidator.sol";
 
 import {IDataProvider} from "prt-contracts/IDataProvider.sol";
 import {ITournament} from "prt-contracts/ITournament.sol";
@@ -36,7 +36,8 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
 
     /// @notice The state transition and node coordinates cannot represent
     /// input counters beyond this span; excess inputs stay pending.
-    uint256 constant MAX_INPUTS_PER_EPOCH = 1 << EmulatorConstants.ROLLUP_LOG2_MAX_ADVANCE_STATES_PER_EPOCH;
+    uint256 constant MAX_INPUTS_PER_EPOCH =
+        1 << EmulatorConstants.ROLLUP_LOG2_MAX_ADVANCE_STATES_PER_EPOCH;
 
     /// @notice The input box contract
     IInputBox immutable _INPUT_BOX;
@@ -140,9 +141,12 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
         // Initialize first sealed epoch
         uint256 inputIndexUpperBound = _nextInputIndexUpperBound(0);
         _inputIndexUpperBound = inputIndexUpperBound;
-        ITournament tournament = tournamentFactory.instantiate(initialMachineStateHash, this);
+        ITournament tournament =
+            tournamentFactory.instantiate(initialMachineStateHash, this);
         _tournament = tournament;
-        emit EpochSealed(0, 0, inputIndexUpperBound, initialMachineStateHash, bytes32(0), tournament);
+        emit EpochSealed(
+            0, 0, inputIndexUpperBound, initialMachineStateHash, bytes32(0), tournament
+        );
     }
 
     function canStageTournamentResult()
@@ -160,23 +164,29 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
     {
         epochNumber = _epochNumber;
         isTournamentResultStaged = _isTournamentResultStaged;
-        (isFinished, isTournamentFailed, winnerCommitment, winnerPostEpochMachineStateHash) =
-            _tournamentResult(_tournament);
+        (
+            isFinished,
+            isTournamentFailed,
+            winnerCommitment,
+            winnerPostEpochMachineStateHash
+        ) = _tournamentResult(_tournament);
     }
 
-    function stageTournamentResult(uint256 epochNumber, MachineValidityProof calldata proof)
-        external
-        override
-        notForeclosed(_APP_CONTRACT)
-    {
+    function stageTournamentResult(
+        uint256 epochNumber,
+        MachineValidityProof calldata proof
+    ) external override notForeclosed(_APP_CONTRACT) {
         // Check tournament settlement
-        require(epochNumber == _epochNumber, IncorrectEpochNumber(epochNumber, _epochNumber));
+        require(
+            epochNumber == _epochNumber, IncorrectEpochNumber(epochNumber, _epochNumber)
+        );
 
         // Check whether the tournament result is staged
         require(!_isTournamentResultStaged, TournamentResultAlreadyStaged());
 
         // Check tournament finished with a winner
-        (bool isFinished, bool isTournamentFailed,, Machine.Hash finalMachineStateHash) = _tournamentResult(_tournament);
+        (bool isFinished, bool isTournamentFailed,, Machine.Hash finalMachineStateHash) =
+            _tournamentResult(_tournament);
         require(!isTournamentFailed, ITournament.TournamentFailedNoWinner());
         require(isFinished, TournamentNotFinishedYet());
 
@@ -195,22 +205,25 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
         emit EpochStaged(epochNumber, finalMachineStateHash, outputsMerkleRoot);
     }
 
-    function submitSentryClaim(uint256 epochNumber, Machine.Hash postEpochMachineStateHash)
-        external
-        override
-        notForeclosed(_APP_CONTRACT)
-    {
+    function submitSentryClaim(
+        uint256 epochNumber,
+        Machine.Hash postEpochMachineStateHash
+    ) external override notForeclosed(_APP_CONTRACT) {
         // Check whether caller is authorized
         address caller = msg.sender;
         uint256 sentryId = getSentryId(caller);
         require(sentryId > 0, CallerIsNotSentry(caller));
 
         // Check epoch settlement
-        require(epochNumber == _epochNumber, IncorrectEpochNumber(epochNumber, _epochNumber));
+        require(
+            epochNumber == _epochNumber, IncorrectEpochNumber(epochNumber, _epochNumber)
+        );
 
         // Check whether sentry has claimed in epoch already
         BitMaps.BitMap storage epochClaimBitMap = _epochClaimBitMap[epochNumber];
-        require(!epochClaimBitMap.get(sentryId), SentryAlreadyClaimed(epochNumber, sentryId));
+        require(
+            !epochClaimBitMap.get(sentryId), SentryAlreadyClaimed(epochNumber, sentryId)
+        );
 
         // Mark epoch as claimed (for sentry) and increment claim count for post-epoch state hash
         epochClaimBitMap.set(sentryId);
@@ -236,16 +249,24 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
         epochNumber = _epochNumber;
         isTournamentResultStaged = _isTournamentResultStaged;
         if (_isTournamentResultStaged) {
-            doAllSentriesAgreeWithStagedTournamentResult = _doAllSentriesAgreeWithStagedTournamentResult();
-            isClaimStagingPeriodOver = ((block.number - _stagingBlockNumber) >= _CLAIM_STAGING_PERIOD);
+            doAllSentriesAgreeWithStagedTournamentResult =
+                _doAllSentriesAgreeWithStagedTournamentResult();
+            isClaimStagingPeriodOver =
+            ((block.number - _stagingBlockNumber) >= _CLAIM_STAGING_PERIOD);
             stagedPostEpochMachineStateHash = _stagedPostEpochMachineStateHash;
             stagedPostEpochOutputsMerkleRoot = _stagedPostEpochOutputsMerkleRoot;
         }
     }
 
-    function acceptStagedTournamentResult(uint256 epochNumber) external override notForeclosed(_APP_CONTRACT) {
+    function acceptStagedTournamentResult(uint256 epochNumber)
+        external
+        override
+        notForeclosed(_APP_CONTRACT)
+    {
         // Check tournament settlement
-        require(epochNumber == _epochNumber, IncorrectEpochNumber(epochNumber, _epochNumber));
+        require(
+            epochNumber == _epochNumber, IncorrectEpochNumber(epochNumber, _epochNumber)
+        );
 
         // Check whether the tournament result is staged
         require(_isTournamentResultStaged, TournamentResultNotStaged());
@@ -256,7 +277,9 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
             uint256 numberOfBlocksAfterStaging = block.number - _stagingBlockNumber;
             require(
                 numberOfBlocksAfterStaging >= _CLAIM_STAGING_PERIOD,
-                ClaimStagingPeriodNotOverYet(numberOfBlocksAfterStaging, _CLAIM_STAGING_PERIOD)
+                ClaimStagingPeriodNotOverYet(
+                    numberOfBlocksAfterStaging, _CLAIM_STAGING_PERIOD
+                )
             );
         }
 
@@ -360,16 +383,19 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
         return _sentryById[sentryId];
     }
 
-    function hasSentryClaimedInEpoch(uint256 epochNumber, uint256 sentryId) external view override returns (bool) {
-        return _epochClaimBitMap[epochNumber].get(sentryId);
-    }
-
-    function getSentryClaimCount(uint256 epochNumber, Machine.Hash postEpochMachineStateHash)
+    function hasSentryClaimedInEpoch(uint256 epochNumber, uint256 sentryId)
         external
         view
         override
-        returns (uint256)
+        returns (bool)
     {
+        return _epochClaimBitMap[epochNumber].get(sentryId);
+    }
+
+    function getSentryClaimCount(
+        uint256 epochNumber,
+        Machine.Hash postEpochMachineStateHash
+    ) external view override returns (uint256) {
         return _claimCount[epochNumber][postEpochMachineStateHash];
     }
 
@@ -388,11 +414,19 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
 
         bytes32 calculatedInputHash = LibKeccak256.hashBytes(input);
         bytes32 realInputHash = _INPUT_BOX.getInputHash(_APP_CONTRACT, inputIndex);
-        require(calculatedInputHash == realInputHash, InputHashMismatch(calculatedInputHash, realInputHash));
+        require(
+            calculatedInputHash == realInputHash,
+            InputHashMismatch(calculatedInputHash, realInputHash)
+        );
 
         uint256 log2DataBlockSize = Memory.LOG2_LEAF;
         uint256 log2DriveSize = input.length.ceilLog2().max(log2DataBlockSize);
-        return input.merkleRoot(log2DriveSize, log2DataBlockSize, LibKeccak256.hashBlock, LibKeccak256.hashPair);
+        return input.merkleRoot(
+            log2DriveSize,
+            log2DataBlockSize,
+            LibKeccak256.hashBlock,
+            LibKeccak256.hashPair
+        );
     }
 
     function isOutputsMerkleRootValid(address appContract, bytes32 outputsMerkleRoot)
@@ -425,9 +459,16 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
         return inputIndex < _inputIndexLowerBound;
     }
 
-    function supportsInterface(bytes4 interfaceId) public view override(IERC165, ERC165) returns (bool) {
-        return interfaceId == type(IDaveConsensus).interfaceId || interfaceId == type(IDataProvider).interfaceId
-            || interfaceId == type(IOutputsMerkleRootValidator).interfaceId || super.supportsInterface(interfaceId);
+    function supportsInterface(bytes4 interfaceId)
+        public
+        view
+        override(IERC165, ERC165)
+        returns (bool)
+    {
+        return interfaceId == type(IDaveConsensus).interfaceId
+            || interfaceId == type(IDataProvider).interfaceId
+            || interfaceId == type(IOutputsMerkleRootValidator).interfaceId
+            || super.supportsInterface(interfaceId);
     }
 
     function getDeploymentBlockNumber() external view override returns (uint256) {
@@ -443,9 +484,15 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
     function _tournamentResult(ITournament tournament)
         internal
         view
-        returns (bool finished, bool tournamentFailed, Tree.Node winnerCommitment, Machine.Hash finalMachineStateHash)
+        returns (
+            bool finished,
+            bool tournamentFailed,
+            Tree.Node winnerCommitment,
+            Machine.Hash finalMachineStateHash
+        )
     {
-        ITournament.TournamentStandingView memory standing = tournament.tournamentStanding();
+        ITournament.TournamentStandingView memory
+            standing = tournament.tournamentStanding();
         if (standing.standing == ITournament.TournamentStanding.ROOT_WINNER) {
             return (true, false, standing.candidate, standing.finalState);
         } else if (standing.standing == ITournament.TournamentStanding.ROOT_FAILED) {
@@ -459,21 +506,31 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
     /// @param finalMachineStateHash The post-epoch machine state hash
     /// @param proof The machine validity proof
     /// @return outputsMerkleRoot The proven outputs Merkle root
-    function _validateMachine(Machine.Hash finalMachineStateHash, MachineValidityProof calldata proof)
-        internal
-        pure
-        returns (bytes32 outputsMerkleRoot)
-    {
+    function _validateMachine(
+        Machine.Hash finalMachineStateHash,
+        MachineValidityProof calldata proof
+    ) internal pure returns (bytes32 outputsMerkleRoot) {
         return proof.validate(Machine.Hash.unwrap(finalMachineStateHash));
     }
 
-    function _nextInputIndexUpperBound(uint256 lowerBound) internal view returns (uint256) {
-        uint256 pendingInputs = _INPUT_BOX.getNumberOfInputs(_APP_CONTRACT) - lowerBound;
+    function _nextInputIndexUpperBound(uint256 lowerBound)
+        internal
+        view
+        returns (uint256)
+    {
+        uint256 pendingInputs =
+            _INPUT_BOX.getNumberOfInputs(_APP_CONTRACT) - lowerBound;
         return lowerBound + pendingInputs.min(MAX_INPUTS_PER_EPOCH);
     }
 
-    function _doAllSentriesAgreeWithStagedTournamentResult() internal view returns (bool) {
-        return _NUM_OF_SENTRIES > 0 && _claimCount[_epochNumber][_stagedPostEpochMachineStateHash] == _NUM_OF_SENTRIES;
+    function _doAllSentriesAgreeWithStagedTournamentResult()
+        internal
+        view
+        returns (bool)
+    {
+        return _NUM_OF_SENTRIES > 0
+            && _claimCount[_epochNumber][_stagedPostEpochMachineStateHash]
+                == _NUM_OF_SENTRIES;
     }
 
     modifier onlyValidAppContract(address appContract) {
@@ -487,7 +544,9 @@ contract DaveConsensus is IDaveConsensus, ERC165, ApplicationChecker {
     }
 
     function _ensureAppContractIsValid(address appContract) internal view {
-        require(_APP_CONTRACT == appContract, ApplicationMismatch(_APP_CONTRACT, appContract));
+        require(
+            _APP_CONTRACT == appContract, ApplicationMismatch(_APP_CONTRACT, appContract)
+        );
     }
 
     function _ensureSentryAddressIsValid(address sentry) internal view {

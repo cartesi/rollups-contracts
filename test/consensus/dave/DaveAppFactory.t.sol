@@ -79,27 +79,35 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
     uint64 constant CENSORSHIP_SECONDS = 35 minutes;
     uint64 constant INCLUSION_SECONDS = 5 minutes;
     Time.Duration constant RESPONSE_BUDGET = Time.Duration.wrap(5);
-    uint64 constant COMMITMENT_BLOCKS = ArbitrationConstants.COMMITMENT_BUDGET / 1 minutes;
-    Time.Duration constant MAX_ALLOWANCE =
-        Time.Duration.wrap(35 + 2 * 5 + (ArbitrationConstants.LEVELS - 1) * (COMMITMENT_BLOCKS + 10));
+    uint64 constant COMMITMENT_BLOCKS = ArbitrationConstants.COMMITMENT_BUDGET
+        / 1 minutes;
+    Time.Duration constant MAX_ALLOWANCE = Time.Duration
+        .wrap(35 + 2 * 5 + (ArbitrationConstants.LEVELS - 1) * (COMMITMENT_BLOCKS + 10));
     uint256 constant STAGING_GAS_CEILING = 500_000;
 
     function setUp() external {
         _stateTransition = new CartesiStateTransition();
         _tournamentFactory = new MultiLevelTournamentFactory(
             new Tournament(),
-            new CanonicalTournamentParametersProvider(BLOCK_MILLISECONDS, CENSORSHIP_SECONDS, INCLUSION_SECONDS),
+            new CanonicalTournamentParametersProvider(
+                BLOCK_MILLISECONDS, CENSORSHIP_SECONDS, INCLUSION_SECONDS
+            ),
             _stateTransition
         );
-        _daveAppFactory =
-            new DaveAppFactory(_contracts.core.inputBox, _contracts.core.applicationFactory, _tournamentFactory);
+        _daveAppFactory = new DaveAppFactory(
+            _contracts.core.inputBox,
+            _contracts.core.applicationFactory,
+            _tournamentFactory
+        );
         _settlementCallbackReceiver = new SettlementCallbackReceiver();
     }
 
     /// @notice The factory names its tournament factory before any pair
     /// exists; `_testNewDaveAppSuccess` checks a pair's consensus got it.
     function testGetTournamentFactory() external view {
-        assertEq(address(_daveAppFactory.getTournamentFactory()), address(_tournamentFactory));
+        assertEq(
+            address(_daveAppFactory.getTournamentFactory()), address(_tournamentFactory)
+        );
     }
 
     function testNewDaveApp(
@@ -112,8 +120,16 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
     ) external {
         _randomizeBlockNumber(claimStagingPeriod);
 
-        (address precalculatedAppContractAddress, address precalculatedDaveConsensusAddress) = _daveAppFactory.calculateDaveAppAddress(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt
+        (
+            address precalculatedAppContractAddress,
+            address precalculatedDaveConsensusAddress
+        ) = _daveAppFactory.calculateDaveAppAddress(
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt
         );
 
         // Creation is permissionless: the pair lands where it was predicted
@@ -125,7 +141,12 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         vm.prank(deployer);
         try _daveAppFactory.newDaveApp(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt
         ) returns (
             IApplication appContract, IDaveConsensus daveConsensus
         ) {
@@ -156,7 +177,12 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
             (precalculatedAppContractAddress, precalculatedDaveConsensusAddress) =
                 _daveAppFactory.calculateDaveAppAddress(
-                    templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt
+                    templateHash,
+                    claimStagingPeriod,
+                    sentryManager,
+                    sentries,
+                    withdrawalConfig,
+                    salt
                 );
 
             assertEq(
@@ -178,12 +204,19 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         // Cannot deploy an application with the same salt twice
         vm.prank(latecomer);
         try _daveAppFactory.newDaveApp(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt
         ) {
             revert("second deterministic deployment did not revert");
         } catch (bytes memory errorData) {
             assertEq(
-                errorData, new bytes(0), "second deterministic deployment did not revert with empty errorData data"
+                errorData,
+                new bytes(0),
+                "second deterministic deployment did not revert with empty errorData data"
             );
         }
     }
@@ -206,7 +239,12 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         vm.assumeNoRevert();
         (appContract, daveConsensus) = _daveAppFactory.newDaveApp(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt
         );
 
         bytes[] memory inputs = new bytes[](inputPayloads.length);
@@ -217,16 +255,21 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         (,,, ITournament tournament,,,,) = daveConsensus.getCurrentSealedEpoch();
 
-        LibEmulator.ProofComponents memory proofComponents = _newProofComponents(_initRandom);
+        LibEmulator.ProofComponents memory proofComponents =
+            _newProofComponents(_initRandom);
         MachineValidityProof memory proof = proofComponents.getMachineValidityProof();
         bytes32 machineMerkleRoot = proofComponents.getMachineMerkleRoot();
         bytes32 outputsMerkleRoot = proofComponents.outputsMerkleRoot;
 
-        bytes32[] memory finalStateProof = _randomProof(tournament.tournamentArguments().commitmentArgs.height);
-        (bytes32 leftChild, bytes32 rightChild) = _getCommitmentChildren(machineMerkleRoot, finalStateProof);
+        bytes32[] memory finalStateProof =
+            _randomProof(tournament.tournamentArguments().commitmentArgs.height);
+        (bytes32 leftChild, bytes32 rightChild) =
+            _getCommitmentChildren(machineMerkleRoot, finalStateProof);
         bytes32 commitment = LibKeccak256.hashPair(leftChild, rightChild);
 
-        address submitter = recoverThroughContract ? address(_settlementCallbackReceiver) : vm.randomAddress();
+        address submitter = recoverThroughContract
+            ? address(_settlementCallbackReceiver)
+            : vm.randomAddress();
         uint256 bondValue = tournament.bondValue();
         uint256 callValue = vm.randomUint(bondValue, type(uint256).max);
 
@@ -238,7 +281,10 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         vm.startPrank(submitter);
         tournament.joinTournament{value: callValue}(
-            Machine.Hash.wrap(machineMerkleRoot), finalStateProof, Tree.Node.wrap(leftChild), Tree.Node.wrap(rightChild)
+            Machine.Hash.wrap(machineMerkleRoot),
+            finalStateProof,
+            Tree.Node.wrap(leftChild),
+            Tree.Node.wrap(rightChild)
         );
         vm.stopPrank();
 
@@ -258,15 +304,22 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
                     assertEq(finalStateHash, machineMerkleRoot);
                 } else if (log.topics[0] == ITournament.StandingChanged.selector) {
                     ++numOfStandingChangedEvents;
-                    (uint256 matches, bytes32 dangling, bytes32 parent, uint64 resultAt, uint64 expiresAt) =
-                        abi.decode(log.data, (uint256, bytes32, bytes32, uint64, uint64));
-                    ITournament.TournamentDescriptor memory descriptor = tournament.tournamentDescriptor();
+                    (
+                        uint256 matches,
+                        bytes32 dangling,
+                        bytes32 parent,
+                        uint64 resultAt,
+                        uint64 expiresAt
+                    ) = abi.decode(log.data, (uint256, bytes32, bytes32, uint64, uint64));
+                    ITournament.TournamentDescriptor memory descriptor =
+                        tournament.tournamentDescriptor();
                     assertEq(matches, 0);
                     assertEq(dangling, commitment);
                     assertEq(parent, bytes32(0));
                     assertEq(
                         resultAt,
-                        Time.Instant.unwrap(descriptor.startInstant) + Time.Duration.unwrap(descriptor.allowance)
+                        Time.Instant.unwrap(descriptor.startInstant)
+                            + Time.Duration.unwrap(descriptor.allowance)
                     );
                     assertEq(expiresAt, 0);
                 } else {
@@ -289,14 +342,18 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         assertEq(tournament.getMatchCreatedCount(), 0);
         assertEq(tournament.getCommitmentJoinedCount(), 1);
 
-        assertEq(submitter.balance + callValue, balanceBefore, "joinTournament() keeps all Wei");
+        assertEq(
+            submitter.balance + callValue, balanceBefore, "joinTournament() keeps all Wei"
+        );
 
         // Commitment clock and final state
         {
             Clock.State memory arg1;
             Machine.Hash arg2;
             (arg1, arg2) = tournament.getCommitment(Tree.Node.wrap(commitment));
-            assertEq(Time.Duration.unwrap(arg1.allowance), Time.Duration.unwrap(MAX_ALLOWANCE));
+            assertEq(
+                Time.Duration.unwrap(arg1.allowance), Time.Duration.unwrap(MAX_ALLOWANCE)
+            );
             assertEq(Time.Instant.unwrap(arg1.startInstant), 0); // paused clock
             assertEq(Machine.Hash.unwrap(arg2), machineMerkleRoot);
         }
@@ -355,7 +412,11 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         daveConsensus.stageTournamentResult(0, proof);
 
         uint64 maxBlockNumber = type(uint64).max - claimStagingPeriod;
-        vm.roll(vm.randomUint(vm.getBlockNumber() + Time.Duration.unwrap(MAX_ALLOWANCE), maxBlockNumber));
+        vm.roll(
+            vm.randomUint(
+                vm.getBlockNumber() + Time.Duration.unwrap(MAX_ALLOWANCE), maxBlockNumber
+            )
+        );
 
         assertTrue(tournament.isClosed());
         assertTrue(tournament.isFinished());
@@ -398,7 +459,8 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             Tree.Node val5;
             Machine.Hash val6;
 
-            (val1, val2, val3, val4, val5, val6) = daveConsensus.canStageTournamentResult();
+            (val1, val2, val3, val4, val5, val6) =
+                daveConsensus.canStageTournamentResult();
 
             assertTrue(val1); //  isFinished
             assertFalse(val2); // isTournamentFailed
@@ -504,7 +566,8 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             Machine.Hash val7;
             bytes32 val8;
 
-            (val1, val2, val3, val4, val5, val6, val7, val8) = daveConsensus.getCurrentSealedEpoch();
+            (val1, val2, val3, val4, val5, val6, val7, val8) =
+                daveConsensus.getCurrentSealedEpoch();
 
             assertEq(val1, 0); // epochNumber
             assertEq(val2, 0); // inputIndexLowerBound
@@ -525,7 +588,8 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             Tree.Node val5;
             Machine.Hash val6;
 
-            (val1, val2, val3, val4, val5, val6) = daveConsensus.canStageTournamentResult();
+            (val1, val2, val3, val4, val5, val6) =
+                daveConsensus.canStageTournamentResult();
 
             assertTrue(val1); //  isFinished
             assertFalse(val2); // isTournamentFailed
@@ -544,7 +608,8 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             Machine.Hash val5;
             bytes32 val6;
 
-            (val1, val2, val3, val4, val5, val6) = daveConsensus.canAcceptStagedTournamentResult();
+            (val1, val2, val3, val4, val5, val6) =
+                daveConsensus.canAcceptStagedTournamentResult();
 
             assertTrue(val1); // isTournamentResultStaged
             assertFalse(val2); // doAllSentriesAgreeWithStagedTournamentResult
@@ -554,9 +619,20 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             assertEq(val6, outputsMerkleRoot);
         }
 
-        assertEq(daveConsensus.getLastFinalizedMachineMerkleRoot(address(appContract)), bytes32(0));
-        assertFalse(daveConsensus.isOutputsMerkleRootValid(address(appContract), outputsMerkleRoot));
-        assertFalse(daveConsensus.wasInputFinalized(address(appContract), vm.randomUint(), vm.randomUint()));
+        assertEq(
+            daveConsensus.getLastFinalizedMachineMerkleRoot(address(appContract)),
+            bytes32(0)
+        );
+        assertFalse(
+            daveConsensus.isOutputsMerkleRootValid(
+                address(appContract), outputsMerkleRoot
+            )
+        );
+        assertFalse(
+            daveConsensus.wasInputFinalized(
+                address(appContract), vm.randomUint(), vm.randomUint()
+            )
+        );
 
         // Try re-staging tournament result
         vm.expectRevert(IDaveConsensus.TournamentResultAlreadyStaged.selector);
@@ -567,7 +643,11 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         if (claimStagingPeriod >= 1) {
             uint256 numberOfBlocksAfterStaging = vm.randomUint(0, claimStagingPeriod - 1);
             vm.roll(stagingBlockNumber + numberOfBlocksAfterStaging);
-            vm.expectRevert(_encodeClaimStagingPeriodNotOverYet(numberOfBlocksAfterStaging, claimStagingPeriod));
+            vm.expectRevert(
+                _encodeClaimStagingPeriodNotOverYet(
+                    numberOfBlocksAfterStaging, claimStagingPeriod
+                )
+            );
             vm.prank(vm.randomAddress());
             daveConsensus.acceptStagedTournamentResult(0);
         }
@@ -577,10 +657,19 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         uint256 numOfSentries = daveConsensus.getNumberOfSentries();
         uint256[] memory sentryIds = _getShuffledSentryIds(numOfSentries);
         uint256 numOfClaims = vm.randomUint(0, numOfSentries);
-        bool doAllSentriesAgreeWithStagedTournamentResult = (numOfSentries > 0) && (numOfClaims == numOfSentries);
+        bool doAllSentriesAgreeWithStagedTournamentResult =
+            (numOfSentries > 0) && (numOfClaims == numOfSentries);
         for (uint256 i; i < numOfClaims; ++i) {
-            _submitSentryClaim(appContract, daveConsensus, 0, sentryIds[i], Machine.Hash.wrap(machineMerkleRoot));
-            _attemptSentryClaimResubmission(daveConsensus, 0, sentryIds[vm.randomUint(0, i)]);
+            _submitSentryClaim(
+                appContract,
+                daveConsensus,
+                0,
+                sentryIds[i],
+                Machine.Hash.wrap(machineMerkleRoot)
+            );
+            _attemptSentryClaimResubmission(
+                daveConsensus, 0, sentryIds[vm.randomUint(0, i)]
+            );
         }
 
         vm.roll(vm.randomUint(stagingBlockNumber + claimStagingPeriod, type(uint64).max));
@@ -596,7 +685,8 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             Machine.Hash val7;
             bytes32 val8;
 
-            (val1, val2, val3, val4, val5, val6, val7, val8) = daveConsensus.getCurrentSealedEpoch();
+            (val1, val2, val3, val4, val5, val6, val7, val8) =
+                daveConsensus.getCurrentSealedEpoch();
 
             assertEq(val1, 0); // epochNumber
             assertEq(val2, 0); // inputIndexLowerBound
@@ -617,7 +707,8 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             Tree.Node val5;
             Machine.Hash val6;
 
-            (val1, val2, val3, val4, val5, val6) = daveConsensus.canStageTournamentResult();
+            (val1, val2, val3, val4, val5, val6) =
+                daveConsensus.canStageTournamentResult();
 
             assertTrue(val1); //  isFinished
             assertFalse(val2); // isTournamentFailed
@@ -636,7 +727,8 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             Machine.Hash val5;
             bytes32 val6;
 
-            (val1, val2, val3, val4, val5, val6) = daveConsensus.canAcceptStagedTournamentResult();
+            (val1, val2, val3, val4, val5, val6) =
+                daveConsensus.canAcceptStagedTournamentResult();
 
             assertTrue(val1); // isTournamentResultStaged
             assertEq(val2, doAllSentriesAgreeWithStagedTournamentResult);
@@ -646,9 +738,20 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             assertEq(val6, outputsMerkleRoot);
         }
 
-        assertEq(daveConsensus.getLastFinalizedMachineMerkleRoot(address(appContract)), bytes32(0));
-        assertFalse(daveConsensus.isOutputsMerkleRootValid(address(appContract), outputsMerkleRoot));
-        assertFalse(daveConsensus.wasInputFinalized(address(appContract), vm.randomUint(), vm.randomUint()));
+        assertEq(
+            daveConsensus.getLastFinalizedMachineMerkleRoot(address(appContract)),
+            bytes32(0)
+        );
+        assertFalse(
+            daveConsensus.isOutputsMerkleRootValid(
+                address(appContract), outputsMerkleRoot
+            )
+        );
+        assertFalse(
+            daveConsensus.wasInputFinalized(
+                address(appContract), vm.randomUint(), vm.randomUint()
+            )
+        );
 
         vm.expectRevert(_encodeApplicationForeclosed(address(appContract)));
         this.simulateForeclosureAndAcceptance(appContract, daveConsensus, 0);
@@ -723,7 +826,9 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
                     assertEq(numOfEpochSealedEvents, 0);
                     address arg1;
                     ITournament.TournamentDescriptor memory arg2;
-                    (arg1, arg2,) = abi.decode(log.data, (address, ITournament.TournamentDescriptor, uint256));
+                    (arg1, arg2,) = abi.decode(
+                        log.data, (address, ITournament.TournamentDescriptor, uint256)
+                    );
                     assertEq(arg1, address(nextTournament));
                     assertEq(Machine.Hash.unwrap(arg2.initialHash), machineMerkleRoot);
                 } else {
@@ -742,7 +847,9 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
                     bytes32 arg4;
                     address arg5;
 
-                    (arg1, arg2, arg3, arg4, arg5) = abi.decode(log.data, (uint256, uint256, bytes32, bytes32, address));
+                    (arg1, arg2, arg3, arg4, arg5) = abi.decode(
+                        log.data, (uint256, uint256, bytes32, bytes32, address)
+                    );
 
                     assertEq(arg1, 0); // inputIndexLowerBound
                     assertEq(arg2, inputs.length); // inputIndexUpperBound
@@ -760,11 +867,22 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         assertEq(numOfTournamentCreatedEvents, 1);
         assertEq(numOfEpochSealedEvents, 1);
 
-        assertEq(daveConsensus.getLastFinalizedMachineMerkleRoot(address(appContract)), machineMerkleRoot);
-        assertTrue(daveConsensus.isOutputsMerkleRootValid(address(appContract), outputsMerkleRoot));
+        assertEq(
+            daveConsensus.getLastFinalizedMachineMerkleRoot(address(appContract)),
+            machineMerkleRoot
+        );
+        assertTrue(
+            daveConsensus.isOutputsMerkleRootValid(
+                address(appContract), outputsMerkleRoot
+            )
+        );
 
         // No input was finalized yet because the first epoch is always empty
-        assertFalse(daveConsensus.wasInputFinalized(address(appContract), vm.randomUint(), vm.randomUint()));
+        assertFalse(
+            daveConsensus.wasInputFinalized(
+                address(appContract), vm.randomUint(), vm.randomUint()
+            )
+        );
 
         // Acceptance advanced the epoch without touching the retired
         // tournament's balance; recovery is an explicit call afterward.
@@ -790,10 +908,14 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         }
 
         {
-            uint256 inputIndexOutOfBounds = vm.randomUint(inputs.length, type(uint256).max);
+            uint256 inputIndexOutOfBounds =
+                vm.randomUint(inputs.length, type(uint256).max);
             uint256 inputLength = vm.randomUint(0, 100);
             bytes memory input = vm.randomBytes(inputLength);
-            assertEq(daveConsensus.provideMerkleRootOfInput(inputIndexOutOfBounds, input), bytes32(0));
+            assertEq(
+                daveConsensus.provideMerkleRootOfInput(inputIndexOutOfBounds, input),
+                bytes32(0)
+            );
         }
 
         // See `testWasInputFinalized` for the behavior of `wasInputFinalized`
@@ -822,7 +944,12 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         vm.assumeNoRevert();
         (appContract, daveConsensus) = _daveAppFactory.newDaveApp(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt
         );
 
         uint256 numOfInputsOfEpoch1 = inputPayloadsOfEpoch1.length;
@@ -830,7 +957,8 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         // Both epochs settle to the same post-epoch machine state, which is
         // all this test needs: the input index bounds do not depend on it.
-        LibEmulator.ProofComponents memory proofComponents = _newProofComponents(_initRandom);
+        LibEmulator.ProofComponents memory proofComponents =
+            _newProofComponents(_initRandom);
 
         // Epoch #0 was sealed on construction and is empty, so these inputs are spanned by epoch #1
         for (uint256 i; i < numOfInputsOfEpoch1; ++i) {
@@ -854,9 +982,15 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         // Epoch #0 was empty, so no input was finalized by its acceptance
         for (uint256 i; i < numOfInputsOfEpoch1; ++i) {
-            assertFalse(daveConsensus.wasInputFinalized(address(appContract), i, vm.randomUint()));
+            assertFalse(
+                daveConsensus.wasInputFinalized(address(appContract), i, vm.randomUint())
+            );
         }
-        assertFalse(daveConsensus.wasInputFinalized(address(appContract), vm.randomUint(), vm.randomUint()));
+        assertFalse(
+            daveConsensus.wasInputFinalized(
+                address(appContract), vm.randomUint(), vm.randomUint()
+            )
+        );
 
         // These inputs are spanned by epoch #2, which is still accumulating
         for (uint256 i; i < numOfInputsOfEpoch2; ++i) {
@@ -882,18 +1016,30 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         // Every input spanned by epoch #1 is now finalized,
         // regardless of the block number passed to the function
         for (uint256 i; i < numOfInputsOfEpoch1; ++i) {
-            assertTrue(daveConsensus.wasInputFinalized(address(appContract), i, vm.randomUint()));
+            assertTrue(
+                daveConsensus.wasInputFinalized(address(appContract), i, vm.randomUint())
+            );
         }
 
         // No input spanned by epoch #2 is finalized, because epoch #2 is still accumulating
-        for (uint256 i = numOfInputsOfEpoch1; i < numOfInputsOfEpoch1 + numOfInputsOfEpoch2; ++i) {
-            assertFalse(daveConsensus.wasInputFinalized(address(appContract), i, vm.randomUint()));
+        for (
+            uint256 i = numOfInputsOfEpoch1;
+            i < numOfInputsOfEpoch1 + numOfInputsOfEpoch2;
+            ++i
+        ) {
+            assertFalse(
+                daveConsensus.wasInputFinalized(address(appContract), i, vm.randomUint())
+            );
         }
 
         // Any index at or past the lower bound is reported as not finalized,
         // whether or not an input with such an index exists in the input box
         uint256 randomInputIndex = vm.randomUint(numOfInputsOfEpoch1, type(uint256).max);
-        assertFalse(daveConsensus.wasInputFinalized(address(appContract), randomInputIndex, vm.randomUint()));
+        assertFalse(
+            daveConsensus.wasInputFinalized(
+                address(appContract), randomInputIndex, vm.randomUint()
+            )
+        );
 
         // The function still rejects any address other than the application contract
         address notAppContract = _randomAddressNotEq(address(appContract));
@@ -909,10 +1055,17 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         WithdrawalConfig calldata withdrawalConfig,
         bytes32 salt
     ) external {
-        LibEmulator.ProofComponents memory proofComponents = _newProofComponents(_initRandom);
+        LibEmulator.ProofComponents memory
+            proofComponents = _newProofComponents(_initRandom);
 
         IDaveConsensus daveConsensus = _newAppWithFinishedTournament(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt, proofComponents
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt,
+            proofComponents
         );
 
         MachineValidityProof memory proof = proofComponents.getMachineValidityProof();
@@ -931,10 +1084,17 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         WithdrawalConfig calldata withdrawalConfig,
         bytes32 salt
     ) external {
-        LibEmulator.ProofComponents memory proofComponents = _newProofComponents(_initRandom);
+        LibEmulator.ProofComponents memory
+            proofComponents = _newProofComponents(_initRandom);
 
         IDaveConsensus daveConsensus = _newAppWithFinishedTournament(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt, proofComponents
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt,
+            proofComponents
         );
 
         MachineValidityProof memory proof = proofComponents.getMachineValidityProof();
@@ -953,10 +1113,17 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         WithdrawalConfig calldata withdrawalConfig,
         bytes32 salt
     ) external {
-        LibEmulator.ProofComponents memory proofComponents = _newProofComponents(_initBadIflagsY);
+        LibEmulator.ProofComponents memory
+            proofComponents = _newProofComponents(_initBadIflagsY);
 
         IDaveConsensus daveConsensus = _newAppWithFinishedTournament(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt, proofComponents
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt,
+            proofComponents
         );
 
         MachineValidityProof memory proof = proofComponents.getMachineValidityProof();
@@ -973,10 +1140,17 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         WithdrawalConfig calldata withdrawalConfig,
         bytes32 salt
     ) external {
-        LibEmulator.ProofComponents memory proofComponents = _newProofComponents(_initBadHtifTohost);
+        LibEmulator.ProofComponents memory
+            proofComponents = _newProofComponents(_initBadHtifTohost);
 
         IDaveConsensus daveConsensus = _newAppWithFinishedTournament(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt, proofComponents
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt,
+            proofComponents
         );
 
         MachineValidityProof memory proof = proofComponents.getMachineValidityProof();
@@ -995,21 +1169,31 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
     ) external {
         vm.assumeNoRevert();
         (, IDaveConsensus daveConsensus) = _daveAppFactory.newDaveApp(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt
         );
 
         (,,, ITournament tournament,,,,) = daveConsensus.getCurrentSealedEpoch();
-        ITournament.TournamentStandingView memory failedStanding = ITournament.TournamentStandingView({
-            standing: ITournament.TournamentStanding.ROOT_FAILED,
-            acceptsJoins: false,
-            hasCandidate: false,
-            candidate: Tree.ZERO_NODE,
-            finalState: Machine.ZERO_STATE,
-            parentCommitment: Tree.ZERO_NODE,
-            finishedAt: Time.currentTime(),
-            winnerExpiresAt: Time.ZERO_INSTANT
-        });
-        vm.mockCall(address(tournament), abi.encodeCall(ITournament.tournamentStanding, ()), abi.encode(failedStanding));
+        ITournament.TournamentStandingView memory failedStanding =
+            ITournament.TournamentStandingView({
+                standing: ITournament.TournamentStanding.ROOT_FAILED,
+                acceptsJoins: false,
+                hasCandidate: false,
+                candidate: Tree.ZERO_NODE,
+                finalState: Machine.ZERO_STATE,
+                parentCommitment: Tree.ZERO_NODE,
+                finishedAt: Time.currentTime(),
+                winnerExpiresAt: Time.ZERO_INSTANT
+            });
+        vm.mockCall(
+            address(tournament),
+            abi.encodeCall(ITournament.tournamentStanding, ()),
+            abi.encode(failedStanding)
+        );
 
         {
             (
@@ -1048,7 +1232,12 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         vm.assumeNoRevert();
         (appContract, daveConsensus) = _daveAppFactory.newDaveApp(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt
         );
 
         uint256 numOfSentries = daveConsensus.getNumberOfSentries();
@@ -1062,7 +1251,9 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             daveConsensus.rotateSentry(vm.randomAddress(), vm.randomAddress());
 
             vm.expectRevert(_encodeApplicationForeclosed(address(appContract)));
-            this.simulateForeclosureAndRotation(appContract, daveConsensus, vm.randomAddress(), vm.randomAddress());
+            this.simulateForeclosureAndRotation(
+                appContract, daveConsensus, vm.randomAddress(), vm.randomAddress()
+            );
 
             address nonSentry = _randomNonSentry(daveConsensus);
 
@@ -1080,7 +1271,9 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
                 assertEq(daveConsensus.getSentryId(anotherSentry), anotherSentryId);
 
                 vm.prank(sentryManager);
-                vm.expectRevert(_encodeDuplicatedSentryAddress(anotherSentryId, anotherSentry));
+                vm.expectRevert(
+                    _encodeDuplicatedSentryAddress(anotherSentryId, anotherSentry)
+                );
                 daveConsensus.rotateSentry(sentry, anotherSentry);
 
                 vm.prank(sentryManager);
@@ -1254,7 +1447,8 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             Machine.Hash val7;
             bytes32 val8;
 
-            (val1, val2, val3, val4, val5, val6, val7, val8) = daveConsensus.getCurrentSealedEpoch();
+            (val1, val2, val3, val4, val5, val6, val7, val8) =
+                daveConsensus.getCurrentSealedEpoch();
 
             assertEq(val1, 0); // epochNumber
             assertEq(val2, 0); // inputIndexLowerBound
@@ -1270,12 +1464,21 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
                     ++numOfOwnershipTransferredEvents;
                     if (numOfOwnershipTransferredEvents == 1) {
                         assertEq(log.topics[1], bytes32(0)); // previousOwner
-                        assertEq(log.topics[2], bytes32(uint256(uint160(address(_daveAppFactory))))); // newOwner
+                        assertEq(
+                            log.topics[2],
+                            bytes32(uint256(uint160(address(_daveAppFactory))))
+                        ); // newOwner
                     } else {
-                        assertEq(log.topics[1], bytes32(uint256(uint160(address(_daveAppFactory))))); // previousOwner
+                        assertEq(
+                            log.topics[1],
+                            bytes32(uint256(uint160(address(_daveAppFactory))))
+                        ); // previousOwner
                         assertEq(log.topics[2], bytes32(0)); // newOwner
                     }
-                } else if (log.topics[0] == IApplication.OutputsMerkleRootValidatorChanged.selector) {
+                } else if (
+                    log.topics[0]
+                        == IApplication.OutputsMerkleRootValidatorChanged.selector
+                ) {
                     ++numOfOutputsMerkleRootValidatorChangedEvents;
                     address arg1 = abi.decode(log.data, (address));
                     assertEq(arg1, address(daveConsensus)); // newOutputsMerkleRootValidator
@@ -1291,8 +1494,9 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
                     address arg3;
                     WithdrawalConfig memory arg4;
                     address arg5;
-                    (arg1, arg2, arg3, arg4, arg5) =
-                        abi.decode(log.data, (address, bytes32, address, WithdrawalConfig, address));
+                    (arg1, arg2, arg3, arg4, arg5) = abi.decode(
+                        log.data, (address, bytes32, address, WithdrawalConfig, address)
+                    );
                     assertEq(arg1, address(_daveAppFactory)); // appOwner
                     assertEq(arg2, templateHash);
                     assertEq(arg3, address(_contracts.core.inputBox));
@@ -1326,7 +1530,9 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
                     bytes32 arg4;
                     address arg5;
 
-                    (arg1, arg2, arg3, arg4, arg5) = abi.decode(log.data, (uint256, uint256, bytes32, bytes32, address));
+                    (arg1, arg2, arg3, arg4, arg5) = abi.decode(
+                        log.data, (uint256, uint256, bytes32, bytes32, address)
+                    );
 
                     assertEq(arg1, 0); // inputIndexLowerBound
                     assertEq(arg2, 0); // inputIndexUpperBound
@@ -1354,7 +1560,9 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
                     assertEq(numOfEpochSealedEvents, 0);
                     address arg1;
                     ITournament.TournamentDescriptor memory arg2;
-                    (arg1, arg2,) = abi.decode(log.data, (address, ITournament.TournamentDescriptor, uint256));
+                    (arg1, arg2,) = abi.decode(
+                        log.data, (address, ITournament.TournamentDescriptor, uint256)
+                    );
                     assertEq(arg1, address(tournament));
                     assertEq(Machine.Hash.unwrap(arg2.initialHash), templateHash);
                 } else {
@@ -1394,14 +1602,29 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         {
             ITournament.TournamentArguments memory tournamentArgs;
             tournamentArgs = tournament.tournamentArguments();
-            assertEq(Machine.Hash.unwrap(tournamentArgs.commitmentArgs.initialHash), templateHash);
+            assertEq(
+                Machine.Hash.unwrap(tournamentArgs.commitmentArgs.initialHash),
+                templateHash
+            );
             assertEq(tournamentArgs.commitmentArgs.startCycle, 0);
-            assertEq(uint8(tournamentArgs.kind), uint8(ITournament.TournamentKind.NON_LEAF));
+            assertEq(
+                uint8(tournamentArgs.kind), uint8(ITournament.TournamentKind.NON_LEAF)
+            );
             assertEq(tournamentArgs.level, 0);
-            assertEq(Time.Instant.unwrap(tournamentArgs.startInstant), vm.getBlockNumber());
-            assertEq(Time.Duration.unwrap(tournamentArgs.allowance), Time.Duration.unwrap(MAX_ALLOWANCE));
-            assertEq(Time.Duration.unwrap(tournamentArgs.responseBudget), Time.Duration.unwrap(RESPONSE_BUDGET));
-            assertEq(Time.Duration.unwrap(tournamentArgs.commitmentBudget), COMMITMENT_BLOCKS);
+            assertEq(
+                Time.Instant.unwrap(tournamentArgs.startInstant), vm.getBlockNumber()
+            );
+            assertEq(
+                Time.Duration.unwrap(tournamentArgs.allowance),
+                Time.Duration.unwrap(MAX_ALLOWANCE)
+            );
+            assertEq(
+                Time.Duration.unwrap(tournamentArgs.responseBudget),
+                Time.Duration.unwrap(RESPONSE_BUDGET)
+            );
+            assertEq(
+                Time.Duration.unwrap(tournamentArgs.commitmentBudget), COMMITMENT_BLOCKS
+            );
             assertEq(address(tournamentArgs.provider), address(daveConsensus));
             assertEq(address(tournamentArgs.stateTransition), address(_stateTransition));
             assertEq(tournamentArgs.tournamentFactory, address(_tournamentFactory));
@@ -1430,19 +1653,33 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         assertEq(address(daveConsensus.getInputBox()), address(_contracts.core.inputBox));
         assertEq(address(daveConsensus.getApplicationContract()), address(appContract));
-        assertEq(address(daveConsensus.getTournamentFactory()), address(_tournamentFactory));
-        assertEq(address(daveConsensus.getTournamentFactory()), address(_daveAppFactory.getTournamentFactory()));
+        assertEq(
+            address(daveConsensus.getTournamentFactory()), address(_tournamentFactory)
+        );
+        assertEq(
+            address(daveConsensus.getTournamentFactory()),
+            address(_daveAppFactory.getTournamentFactory())
+        );
         assertEq(daveConsensus.getClaimStagingPeriod(), claimStagingPeriod);
         assertEq(daveConsensus.getSentryManager(), sentryManager);
         assertEq(_getSentries(daveConsensus), sentries);
         assertEq(daveConsensus.getDeploymentBlockNumber(), vm.getBlockNumber());
         assertTrue(daveConsensus.supportsInterface(type(IERC165).interfaceId));
         assertTrue(daveConsensus.supportsInterface(type(IDaveConsensus).interfaceId));
-        assertTrue(daveConsensus.supportsInterface(type(IOutputsMerkleRootValidator).interfaceId));
+        assertTrue(
+            daveConsensus.supportsInterface(type(IOutputsMerkleRootValidator).interfaceId)
+        );
         assertTrue(daveConsensus.supportsInterface(type(IDataProvider).interfaceId));
         assertFalse(daveConsensus.supportsInterface(0xffffffff));
-        assertEq(daveConsensus.getLastFinalizedMachineMerkleRoot(address(appContract)), bytes32(0));
-        assertFalse(daveConsensus.isOutputsMerkleRootValid(address(appContract), bytes32(vm.randomUint())));
+        assertEq(
+            daveConsensus.getLastFinalizedMachineMerkleRoot(address(appContract)),
+            bytes32(0)
+        );
+        assertFalse(
+            daveConsensus.isOutputsMerkleRootValid(
+                address(appContract), bytes32(vm.randomUint())
+            )
+        );
 
         address notAppContract = _randomAddressNotEq(address(appContract));
 
@@ -1462,7 +1699,8 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             if (
                 unsupportedInterfaceId != type(IERC165).interfaceId
                     && unsupportedInterfaceId != type(IDaveConsensus).interfaceId
-                    && unsupportedInterfaceId != type(IOutputsMerkleRootValidator).interfaceId
+                    && unsupportedInterfaceId
+                        != type(IOutputsMerkleRootValidator).interfaceId
                     && unsupportedInterfaceId != type(IDataProvider).interfaceId
             ) {
                 break;
@@ -1475,15 +1713,30 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
             uint256 inputIndexWithinBounds = vm.randomUint();
             uint256 inputLength = vm.randomUint(0, 100);
             bytes memory input = vm.randomBytes(inputLength);
-            assertEq(daveConsensus.provideMerkleRootOfInput(inputIndexWithinBounds, input), bytes32(0));
+            assertEq(
+                daveConsensus.provideMerkleRootOfInput(inputIndexWithinBounds, input),
+                bytes32(0)
+            );
         }
 
         assertEq(daveConsensus.getSentryId(address(0)), 0);
         assertEq(daveConsensus.getSentryId(_randomAddressNotIn(sentries)), 0);
         assertEq(daveConsensus.getSentryById(0), address(0));
-        assertEq(daveConsensus.getSentryById(vm.randomUint(sentries.length + 1, type(uint256).max)), address(0));
-        assertFalse(daveConsensus.hasSentryClaimedInEpoch(vm.randomUint(), vm.randomUint()));
-        assertEq(daveConsensus.getSentryClaimCount(vm.randomUint(), Machine.Hash.wrap(bytes32(vm.randomUint()))), 0);
+        assertEq(
+            daveConsensus.getSentryById(
+                vm.randomUint(sentries.length + 1, type(uint256).max)
+            ),
+            address(0)
+        );
+        assertFalse(
+            daveConsensus.hasSentryClaimedInEpoch(vm.randomUint(), vm.randomUint())
+        );
+        assertEq(
+            daveConsensus.getSentryClaimCount(
+                vm.randomUint(), Machine.Hash.wrap(bytes32(vm.randomUint()))
+            ),
+            0
+        );
     }
 
     function _testNewDaveAppFailure(
@@ -1491,20 +1744,37 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         WithdrawalConfig calldata withdrawalConfig,
         bytes memory errorData
     ) internal pure {
-        (bool isValidError, bytes32 errorSelector, bytes memory errorArgs) = errorData.consumeBytes4();
+        (bool isValidError, bytes32 errorSelector, bytes memory errorArgs) =
+            errorData.consumeBytes4();
         assertTrue(isValidError, "Expected error to contain a 4-byte selector");
         if (errorSelector == IApplicationFactoryErrors.InvalidWithdrawalConfig.selector) {
-            assertEq(errorArgs, abi.encode(withdrawalConfig), "Expected withdrawal configs to match");
-            assertFalse(withdrawalConfig.isValid(), "Expected withdrawal config to be invalid");
+            assertEq(
+                errorArgs,
+                abi.encode(withdrawalConfig),
+                "Expected withdrawal configs to match"
+            );
+            assertFalse(
+                withdrawalConfig.isValid(), "Expected withdrawal config to be invalid"
+            );
         } else if (errorSelector == ISentryErrors.ZeroSentryAddress.selector) {
             assertEq(errorArgs, abi.encode());
-            assertTrue(_contains(sentries, address(0)), "Expected sentries array to have the zero address");
+            assertTrue(
+                _contains(sentries, address(0)),
+                "Expected sentries array to have the zero address"
+            );
         } else if (errorSelector == ISentryErrors.DuplicatedSentryAddress.selector) {
             (uint256 sentryId, address sentry) = abi.decode(errorArgs, (uint256, address));
             assertGe(sentryId, 1, "Expected sentry ID >= 1");
             assertLe(sentryId, sentries.length, "Expected sentry ID <= N");
-            assertEq(sentries[sentryId - 1], sentry, "Expected array to have sentry at given index");
-            assertTrue(_contains(sentries[sentryId:], sentry), "Expected array to have duplicated address");
+            assertEq(
+                sentries[sentryId - 1],
+                sentry,
+                "Expected array to have sentry at given index"
+            );
+            assertTrue(
+                _contains(sentries[sentryId:], sentry),
+                "Expected array to have duplicated address"
+            );
         } else {
             revert("Unexpected error");
         }
@@ -1514,7 +1784,9 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         _randomizeBlockNumber(claimStagingPeriod, 1);
     }
 
-    function _randomizeBlockNumber(uint64 claimStagingPeriod, uint256 numOfEpochsToSettle) internal {
+    function _randomizeBlockNumber(uint64 claimStagingPeriod, uint256 numOfEpochsToSettle)
+        internal
+    {
         // We limit the block number by type(uint64).max because the PRT contracts
         // use block numbers for time-keeping, and stores them as uint64 values.
         // We assume there is some slack so we can fast-forward to a block in which
@@ -1548,7 +1820,12 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         vm.assumeNoRevert();
         (, daveConsensus) = _daveAppFactory.newDaveApp(
-            templateHash, claimStagingPeriod, sentryManager, sentries, withdrawalConfig, salt
+            templateHash,
+            claimStagingPeriod,
+            sentryManager,
+            sentries,
+            withdrawalConfig,
+            salt
         );
 
         ITournament tournament;
@@ -1566,8 +1843,10 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
     /// @param tournament The tournament of the current sealed epoch
     /// @param machineMerkleRoot The post-epoch machine Merkle root
     function _joinTournament(ITournament tournament, bytes32 machineMerkleRoot) internal {
-        bytes32[] memory finalStateProof = _randomProof(tournament.tournamentArguments().commitmentArgs.height);
-        (bytes32 leftChild, bytes32 rightChild) = _getCommitmentChildren(machineMerkleRoot, finalStateProof);
+        bytes32[] memory finalStateProof =
+            _randomProof(tournament.tournamentArguments().commitmentArgs.height);
+        (bytes32 leftChild, bytes32 rightChild) =
+            _getCommitmentChildren(machineMerkleRoot, finalStateProof);
 
         address submitter = vm.randomAddress();
         uint256 bondValue = tournament.bondValue();
@@ -1575,7 +1854,10 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         vm.prank(submitter);
         tournament.joinTournament{value: bondValue}(
-            Machine.Hash.wrap(machineMerkleRoot), finalStateProof, Tree.Node.wrap(leftChild), Tree.Node.wrap(rightChild)
+            Machine.Hash.wrap(machineMerkleRoot),
+            finalStateProof,
+            Tree.Node.wrap(leftChild),
+            Tree.Node.wrap(rightChild)
         );
     }
 
@@ -1629,7 +1911,10 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         }
     }
 
-    function _addInput(address appContract, bytes memory payload) internal returns (bytes memory input) {
+    function _addInput(address appContract, bytes memory payload)
+        internal
+        returns (bytes memory input)
+    {
         uint256 index = _contracts.core.inputBox.getNumberOfInputs(appContract);
 
         vm.recordLogs();
@@ -1681,13 +1966,16 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
 
         // Simulate foreclosure and attempt to claim a random hash
         vm.expectRevert(_encodeApplicationForeclosed(address(appContract)));
-        this.simulateForeclosureAndSentryClaim(appContract, daveConsensus, epochNumber, sentry, randomHash);
+        this.simulateForeclosureAndSentryClaim(
+            appContract, daveConsensus, epochNumber, sentry, randomHash
+        );
 
         // Ensure the sentry has not submitted a claim yet
         assertFalse(daveConsensus.hasSentryClaimedInEpoch(epochNumber, sentryId));
 
         // Get the current number of claims before the submission for later comparison
-        uint256 claimCountBefore = daveConsensus.getSentryClaimCount(epochNumber, postEpochMachineStateHash);
+        uint256 claimCountBefore =
+            daveConsensus.getSentryClaimCount(epochNumber, postEpochMachineStateHash);
         assertLe(claimCountBefore, daveConsensus.getNumberOfSentries());
 
         // Make the sentry submit the claim while recording logs
@@ -1722,16 +2010,23 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         // Ensure the sentry has claimed in epoch according to the contract and that
         // the number of claims in the epoch increased by 1
         assertTrue(daveConsensus.hasSentryClaimedInEpoch(epochNumber, sentryId));
-        assertEq(daveConsensus.getSentryClaimCount(epochNumber, postEpochMachineStateHash), claimCountBefore + 1);
+        assertEq(
+            daveConsensus.getSentryClaimCount(epochNumber, postEpochMachineStateHash),
+            claimCountBefore + 1
+        );
     }
 
-    function _attemptSentryClaimResubmission(IDaveConsensus daveConsensus, uint256 epochNumber, uint256 sentryId)
-        internal
-    {
+    function _attemptSentryClaimResubmission(
+        IDaveConsensus daveConsensus,
+        uint256 epochNumber,
+        uint256 sentryId
+    ) internal {
         address randomSentry = daveConsensus.getSentryById(sentryId);
         vm.expectRevert(_encodeSentryAlreadyClaimed(epochNumber, sentryId));
         vm.prank(randomSentry);
-        daveConsensus.submitSentryClaim(epochNumber, Machine.Hash.wrap(bytes32(vm.randomUint())));
+        daveConsensus.submitSentryClaim(
+            epochNumber, Machine.Hash.wrap(bytes32(vm.randomUint()))
+        );
     }
 
     function _encodeDuplicatedSentryAddress(uint256 sentryId, address sentry)
@@ -1739,7 +2034,9 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         pure
         returns (bytes memory encodedError)
     {
-        return abi.encodeWithSelector(ISentryErrors.DuplicatedSentryAddress.selector, sentryId, sentry);
+        return abi.encodeWithSelector(
+            ISentryErrors.DuplicatedSentryAddress.selector, sentryId, sentry
+        );
     }
 
     function _encodeApplicationMismatch(address expected, address obtained)
@@ -1747,7 +2044,9 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         pure
         returns (bytes memory encodedError)
     {
-        return abi.encodeWithSelector(IDaveConsensus.ApplicationMismatch.selector, expected, obtained);
+        return abi.encodeWithSelector(
+            IDaveConsensus.ApplicationMismatch.selector, expected, obtained
+        );
     }
 
     function _encodeIncorrectEpochNumber(uint256 received, uint256 actual)
@@ -1755,16 +2054,19 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         pure
         returns (bytes memory encodedError)
     {
-        return abi.encodeWithSelector(IDaveConsensus.IncorrectEpochNumber.selector, received, actual);
+        return abi.encodeWithSelector(
+            IDaveConsensus.IncorrectEpochNumber.selector, received, actual
+        );
     }
 
-    function _encodeClaimStagingPeriodNotOverYet(uint256 numberOfBlocksAfterStaging, uint256 claimStagingPeriod)
-        internal
-        pure
-        returns (bytes memory encodedError)
-    {
+    function _encodeClaimStagingPeriodNotOverYet(
+        uint256 numberOfBlocksAfterStaging,
+        uint256 claimStagingPeriod
+    ) internal pure returns (bytes memory encodedError) {
         return abi.encodeWithSelector(
-            IDaveConsensus.ClaimStagingPeriodNotOverYet.selector, numberOfBlocksAfterStaging, claimStagingPeriod
+            IDaveConsensus.ClaimStagingPeriodNotOverYet.selector,
+            numberOfBlocksAfterStaging,
+            claimStagingPeriod
         );
     }
 
@@ -1773,19 +2075,37 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         pure
         returns (bytes memory encodedError)
     {
-        return abi.encodeWithSelector(IDaveConsensus.SentryAlreadyClaimed.selector, epochNumber, sentryId);
+        return abi.encodeWithSelector(
+            IDaveConsensus.SentryAlreadyClaimed.selector, epochNumber, sentryId
+        );
     }
 
-    function _encodeCallerIsNotSentry(address caller) internal pure returns (bytes memory encodedError) {
+    function _encodeCallerIsNotSentry(address caller)
+        internal
+        pure
+        returns (bytes memory encodedError)
+    {
         return abi.encodeWithSelector(IDaveConsensus.CallerIsNotSentry.selector, caller);
     }
 
-    function _encodeCallerIsNotSentryManager(address caller) internal pure returns (bytes memory encodedError) {
-        return abi.encodeWithSelector(IDaveConsensus.CallerIsNotSentryManager.selector, caller);
+    function _encodeCallerIsNotSentryManager(address caller)
+        internal
+        pure
+        returns (bytes memory encodedError)
+    {
+        return abi.encodeWithSelector(
+            IDaveConsensus.CallerIsNotSentryManager.selector, caller
+        );
     }
 
-    function _encodeCannotRotateNonSentry(address nonSentry) internal pure returns (bytes memory encodedError) {
-        return abi.encodeWithSelector(IDaveConsensus.CannotRotateNonSentry.selector, nonSentry);
+    function _encodeCannotRotateNonSentry(address nonSentry)
+        internal
+        pure
+        returns (bytes memory encodedError)
+    {
+        return abi.encodeWithSelector(
+            IDaveConsensus.CannotRotateNonSentry.selector, nonSentry
+        );
     }
 
     function _randomUintNotEq(uint256 n) internal returns (uint256 m) {
@@ -1797,7 +2117,11 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         }
     }
 
-    function _contains(address[] memory array, address value) internal pure returns (bool) {
+    function _contains(address[] memory array, address value)
+        internal
+        pure
+        returns (bool)
+    {
         for (uint256 i; i < array.length; ++i) {
             if (array[i] == value) {
                 return true;
@@ -1806,7 +2130,10 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         return false;
     }
 
-    function _randomAddressNotIn(address[] memory disallowList) internal returns (address addr) {
+    function _randomAddressNotIn(address[] memory disallowList)
+        internal
+        returns (address addr)
+    {
         while (true) {
             addr = vm.randomAddress();
             if (!_contains(disallowList, addr)) {
@@ -1824,7 +2151,10 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         }
     }
 
-    function _randomNonSentry(IDaveConsensus daveConsensus) internal returns (address nonSentry) {
+    function _randomNonSentry(IDaveConsensus daveConsensus)
+        internal
+        returns (address nonSentry)
+    {
         while (true) {
             nonSentry = vm.randomAddress();
             if (daveConsensus.getSentryId(nonSentry) == 0) {
@@ -1833,7 +2163,10 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         }
     }
 
-    function _randomValidNonSentry(IDaveConsensus daveConsensus) internal returns (address nonSentry) {
+    function _randomValidNonSentry(IDaveConsensus daveConsensus)
+        internal
+        returns (address nonSentry)
+    {
         while (true) {
             nonSentry = _randomNonSentry(daveConsensus);
             if (nonSentry != address(0)) {
@@ -1842,7 +2175,11 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         }
     }
 
-    function _getSentries(IDaveConsensus daveConsensus) internal view returns (address[] memory sentries) {
+    function _getSentries(IDaveConsensus daveConsensus)
+        internal
+        view
+        returns (address[] memory sentries)
+    {
         sentries = new address[](daveConsensus.getNumberOfSentries());
         for (uint256 i; i < sentries.length; ++i) {
             uint256 sentryId = i + 1;
@@ -1852,7 +2189,10 @@ contract DaveAppFactoryTest is ConsensusTestUtils {
         }
     }
 
-    function _getShuffledSentryIds(uint256 numOfSentries) internal returns (uint256[] memory sentryIds) {
+    function _getShuffledSentryIds(uint256 numOfSentries)
+        internal
+        returns (uint256[] memory sentryIds)
+    {
         sentryIds = new uint256[](numOfSentries);
         for (uint256 i; i < numOfSentries; ++i) {
             sentryIds[i] = i + 1;

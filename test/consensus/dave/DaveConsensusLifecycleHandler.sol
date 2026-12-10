@@ -141,14 +141,19 @@ abstract contract DaveConsensusLifecycleVocabulary {
 /// length slot, so those inputs have no bytes. An input index whose position,
 /// the epoch lower bound plus the index, exceeds uint256 is only required not
 /// to bind an input: the consensus reverts there instead of padding.
-contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifecycleVocabulary {
+contract DaveConsensusLifecycleHandler is
+    ConsensusTestUtils,
+    DaveConsensusLifecycleVocabulary
+{
     using LibEmulator for LibEmulator.ProofComponents;
     using LibEmulator for LibEmulator.State;
     using TournamentInspector for ITournament;
 
     error ModelLegalCallReverted(address target, bytes callData, bytes revertData);
     error ModelIllegalCallSucceeded(address target, bytes callData, bytes expectedError);
-    error ModelIllegalCallRevertedOtherwise(address target, bytes callData, bytes expectedError, bytes revertData);
+    error ModelIllegalCallRevertedOtherwise(
+        address target, bytes callData, bytes expectedError, bytes revertData
+    );
 
     uint8 private constant NONE = type(uint8).max;
     uint8 private constant ONE_WINS = 1;
@@ -276,11 +281,14 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
             ),
             new CartesiStateTransition()
         );
-        DaveAppFactory appFactory = new DaveAppFactory(inputBox, _contracts.core.applicationFactory, tournamentFactory);
+        DaveAppFactory appFactory = new DaveAppFactory(
+            inputBox, _contracts.core.applicationFactory, tournamentFactory
+        );
 
         address[] memory initialSentries = new address[](sentries);
         for (uint256 i; i < sentries + SPARE_SENTRIES; ++i) {
-            address member = address(uint160(uint256(keccak256(abi.encode("sentry pool", i)))));
+            address member =
+                address(uint160(uint256(keccak256(abi.encode("sentry pool", i)))));
             _sentryPool.push(member);
             if (i < sentries) {
                 initialSentries[i] = member;
@@ -293,8 +301,9 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         withdrawalConfig.guardian = GUARDIAN;
 
         vm.recordLogs();
-        (app, consensus) =
-            appFactory.newDaveApp(TEMPLATE, period, MANAGER, initialSentries, withdrawalConfig, bytes32(0));
+        (app, consensus) = appFactory.newDaveApp(
+            TEMPLATE, period, MANAGER, initialSentries, withdrawalConfig, bytes32(0)
+        );
         _openRoot(_createdTournament(vm.getRecordedLogs()), TEMPLATE);
 
         assertEq(address(consensus.getInputBox()), address(inputBox));
@@ -318,18 +327,27 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     function weightedSelectors() external pure returns (bytes4[] memory selectors) {
         selectors = new bytes4[](30);
         uint256 next;
-        next = _repeat(selectors, next, DaveConsensusLifecycleHandler.addInput.selector, 2);
+        next =
+            _repeat(selectors, next, DaveConsensusLifecycleHandler.addInput.selector, 2);
         next = _repeat(selectors, next, DaveConsensusLifecycleHandler.elapse.selector, 5);
-        next = _repeat(selectors, next, DaveConsensusLifecycleHandler.joinRoot.selector, 3);
+        next =
+            _repeat(selectors, next, DaveConsensusLifecycleHandler.joinRoot.selector, 3);
         next = _repeat(selectors, next, DaveConsensusLifecycleHandler.respond.selector, 1);
-        next = _repeat(selectors, next, DaveConsensusLifecycleHandler.claimTimeout.selector, 2);
-        next = _repeat(selectors, next, DaveConsensusLifecycleHandler.recoverBond.selector, 2);
+        next = _repeat(
+            selectors, next, DaveConsensusLifecycleHandler.claimTimeout.selector, 2
+        );
+        next = _repeat(
+            selectors, next, DaveConsensusLifecycleHandler.recoverBond.selector, 2
+        );
         next = _repeat(selectors, next, DaveConsensusLifecycleHandler.stage.selector, 4);
         next = _repeat(selectors, next, DaveConsensusLifecycleHandler.claim.selector, 4);
         next = _repeat(selectors, next, DaveConsensusLifecycleHandler.accept.selector, 3);
         next = _repeat(selectors, next, DaveConsensusLifecycleHandler.rotate.selector, 2);
-        next = _repeat(selectors, next, DaveConsensusLifecycleHandler.foreclose.selector, 1);
-        next = _repeat(selectors, next, DaveConsensusLifecycleHandler.probeInput.selector, 1);
+        next =
+            _repeat(selectors, next, DaveConsensusLifecycleHandler.foreclose.selector, 1);
+        next = _repeat(
+            selectors, next, DaveConsensusLifecycleHandler.probeInput.selector, 1
+        );
         assert(next == selectors.length);
     }
 
@@ -375,7 +393,10 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     function recoverBond(uint256 seed) external {
         uint256 choice = _draw(seed, 0);
         // Mostly a retired root, where recovery is all that is left to do.
-        recoverBondOf(_epoch == 0 || choice % 4 == 0 ? _epoch : (choice >> 8) % _epoch, _bystander(_draw(seed, 1)));
+        recoverBondOf(
+            _epoch == 0 || choice % 4 == 0 ? _epoch : (choice >> 8) % _epoch,
+            _bystander(_draw(seed, 1))
+        );
     }
 
     function stage(uint256 epochSeed, uint256 proofSeed) external {
@@ -384,11 +405,19 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         uint8 proofMachine = uint8((choice >> 8) % PROVABLE_MACHINES);
         uint8 alteration = uint8((choice >> 16) % PROOF_ALTERATIONS);
         // Most draws carry the proof the model expects to settle.
-        if (choice % 8 < 6 && root.dangling != NONE && root.entrant[root.dangling].machine < PROVABLE_MACHINES) {
+        if (
+            choice % 8 < 6 && root.dangling != NONE
+                && root.entrant[root.dangling].machine < PROVABLE_MACHINES
+        ) {
             proofMachine = root.entrant[root.dangling].machine;
             alteration = INTACT;
         }
-        stageAs(_bystander(_draw(proofSeed, 1)), _epochArgument(_draw(epochSeed, 0)), proofMachine, alteration);
+        stageAs(
+            _bystander(_draw(proofSeed, 1)),
+            _epochArgument(_draw(epochSeed, 0)),
+            proofMachine,
+            alteration
+        );
     }
 
     function claim(uint256 callerSeed, uint256 epochSeed, uint256 stateSeed) external {
@@ -403,13 +432,17 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
             return;
         }
         claimAs(
-            _claimant(_draw(callerSeed, 0)), _epochArgument(_draw(epochSeed, 0)), _claimedState(_draw(stateSeed, 0))
+            _claimant(_draw(callerSeed, 0)),
+            _epochArgument(_draw(epochSeed, 0)),
+            _claimedState(_draw(stateSeed, 0))
         );
     }
 
     function accept(uint256 epochSeed, uint256 reportSeed) external {
         acceptAs(
-            _bystander(_draw(reportSeed, 1)), _epochArgument(_draw(epochSeed, 0)), uint8(_draw(reportSeed, 0) % REPORTS)
+            _bystander(_draw(reportSeed, 1)),
+            _epochArgument(_draw(epochSeed, 0)),
+            uint8(_draw(reportSeed, 0) % REPORTS)
         );
     }
 
@@ -462,7 +495,11 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
 
         vm.recordLogs();
         (bool succeeded,) = _perform(
-            sender, address(inputBox), 0, abi.encodeCall(IInputBox.addInput, (address(app), payload)), expected
+            sender,
+            address(inputBox),
+            0,
+            abi.encodeCall(IInputBox.addInput, (address(app), payload)),
+            expected
         );
         Vm.Log[] memory logs = vm.getRecordedLogs();
         if (!succeeded) {
@@ -488,7 +525,11 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
             return;
         }
         bytes32 lengthSlot = keccak256(abi.encode(address(app), uint256(0)));
-        assertEq(uint256(vm.load(address(inputBox), lengthSlot)), _inputCount, "InputBox length slot");
+        assertEq(
+            uint256(vm.load(address(inputBox), lengthSlot)),
+            _inputCount,
+            "InputBox length slot"
+        );
         vm.store(address(inputBox), lengthSlot, bytes32(_inputCount + extra));
         _inputCount += extra;
         ++_tallies[Tally.BACKLOGS];
@@ -514,7 +555,11 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         }
 
         uint8 index = root.entrants;
-        address claimer = address(uint160(uint256(keccak256(abi.encode("claimer", address(this), _epoch, index)))));
+        address claimer = address(
+            uint160(
+                uint256(keccak256(abi.encode("claimer", address(this), _epoch, index)))
+            )
+        );
         EntrantTree memory tree = _tree(_epoch, index, stateOf(machine));
         vm.deal(claimer, root.bond);
         (bool succeeded,) = _perform(
@@ -569,7 +614,8 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         } else if (root.awaitingSeal) {
             expected = abi.encodeWithSelector(ITournament.MatchCannotBeAdvanced.selector);
         } else if (current - one.startedAt >= one.allowance) {
-            expected = abi.encodeWithSelector(ITournament.CannotAdvanceTimedOutClock.selector);
+            expected =
+                abi.encodeWithSelector(ITournament.CannotAdvanceTimedOutClock.selector);
         }
 
         EntrantTree memory tree = _entrantTree(root, 0);
@@ -614,22 +660,28 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         } else if (!root.matchLive) {
             expected = abi.encodeWithSelector(ITournament.MatchDoesNotExist.selector);
         } else if (eliminateBoth && outcome != ELIMINATE_BOTH) {
-            expected = abi.encodeWithSelector(ITournament.MatchCannotBeEliminatedByTimeout.selector);
+            expected = abi.encodeWithSelector(
+                ITournament.MatchCannotBeEliminatedByTimeout.selector
+            );
         } else if (!eliminateBoth && outcome != ONE_WINS && outcome != TWO_WINS) {
-            expected = abi.encodeWithSelector(ITournament.MatchCannotBeWonByTimeout.selector);
+            expected =
+                abi.encodeWithSelector(ITournament.MatchCannotBeWonByTimeout.selector);
         }
 
         uint8 winner = outcome == ONE_WINS ? 0 : 1;
         bytes memory callData;
         if (eliminateBoth) {
-            callData = abi.encodeCall(ITournament.eliminateMatchByTimeout, (_matchId(root)));
+            callData =
+                abi.encodeCall(ITournament.eliminateMatchByTimeout, (_matchId(root)));
         } else {
             EntrantTree memory tree = _entrantTree(root, winner);
             callData = abi.encodeCall(
-                ITournament.winMatchByTimeout, (_matchId(root), Tree.Node.wrap(tree.left), Tree.Node.wrap(tree.right))
+                ITournament.winMatchByTimeout,
+                (_matchId(root), Tree.Node.wrap(tree.left), Tree.Node.wrap(tree.right))
             );
         }
-        (bool succeeded,) = _perform(BYSTANDER, address(root.tournament), 0, callData, expected);
+        (bool succeeded,) =
+            _perform(BYSTANDER, address(root.tournament), 0, callData, expected);
         if (!succeeded) {
             return;
         }
@@ -655,11 +707,17 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
             expected = abi.encodeWithSelector(ITournament.NoWinner.selector);
         }
 
-        address claimer = root.dangling == NONE ? address(0) : root.entrant[root.dangling].claimer;
+        address claimer =
+            root.dangling == NONE ? address(0) : root.entrant[root.dangling].claimer;
         uint256 claimerBalance = claimer.balance;
         uint256 burned = address(0).balance;
-        (bool succeeded, bytes memory returned) =
-            _perform(caller, address(root.tournament), 0, abi.encodeCall(ITournament.tryRecoveringBond, ()), expected);
+        (bool succeeded, bytes memory returned) = _perform(
+            caller,
+            address(root.tournament),
+            0,
+            abi.encodeCall(ITournament.tryRecoveringBond, ()),
+            expected
+        );
         if (!succeeded) {
             return;
         }
@@ -673,7 +731,9 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         }
 
         // One bond plus a tenth of the residual; the rest burns.
-        uint256 payment = root.balance > root.bond ? root.bond + (root.balance - root.bond) / 10 : root.balance;
+        uint256 payment = root.balance > root.bond
+            ? root.bond + (root.balance - root.bond) / 10
+            : root.balance;
         assertEq(claimer.balance, claimerBalance + payment, "winner payment");
         assertEq(address(0).balance, burned + root.balance - payment, "burned residual");
         root.balance = 0;
@@ -686,22 +746,35 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         }
     }
 
-    function stageAs(address caller, uint256 epochNumber, uint8 proofMachine, uint8 alteration) public {
+    function stageAs(
+        address caller,
+        uint256 epochNumber,
+        uint8 proofMachine,
+        uint8 alteration
+    ) public {
         Root storage root = _roots[_epoch];
 
         bytes memory expected;
         if (_foreclosed) {
             expected = _applicationForeclosed();
         } else if (epochNumber != _epoch) {
-            expected = abi.encodeWithSelector(IDaveConsensus.IncorrectEpochNumber.selector, epochNumber, _epoch);
+            expected = abi.encodeWithSelector(
+                IDaveConsensus.IncorrectEpochNumber.selector, epochNumber, _epoch
+            );
         } else if (_staged) {
-            expected = abi.encodeWithSelector(IDaveConsensus.TournamentResultAlreadyStaged.selector);
+            expected = abi.encodeWithSelector(
+                IDaveConsensus.TournamentResultAlreadyStaged.selector
+            );
         } else if (!_finished(root, _now())) {
-            expected = abi.encodeWithSelector(IDaveConsensus.TournamentNotFinishedYet.selector);
+            expected =
+                abi.encodeWithSelector(IDaveConsensus.TournamentNotFinishedYet.selector);
         } else if (root.dangling == NONE) {
-            expected = abi.encodeWithSelector(ITournament.TournamentFailedNoWinner.selector);
+            expected =
+                abi.encodeWithSelector(ITournament.TournamentFailedNoWinner.selector);
         } else {
-            expected = _proofVerdict(root.entrant[root.dangling].machine, proofMachine, alteration);
+            expected = _proofVerdict(
+                root.entrant[root.dangling].machine, proofMachine, alteration
+            );
         }
 
         vm.recordLogs();
@@ -709,7 +782,10 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
             caller,
             address(consensus),
             0,
-            abi.encodeCall(IDaveConsensus.stageTournamentResult, (epochNumber, _proofOf(proofMachine, alteration))),
+            abi.encodeCall(
+                IDaveConsensus.stageTournamentResult,
+                (epochNumber, _proofOf(proofMachine, alteration))
+            ),
             expected
         );
         Vm.Log[] memory logs = vm.getRecordedLogs();
@@ -739,11 +815,16 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         if (_foreclosed) {
             expected = _applicationForeclosed();
         } else if (slot == 0) {
-            expected = abi.encodeWithSelector(IDaveConsensus.CallerIsNotSentry.selector, caller);
+            expected =
+                abi.encodeWithSelector(IDaveConsensus.CallerIsNotSentry.selector, caller);
         } else if (epochNumber != _epoch) {
-            expected = abi.encodeWithSelector(IDaveConsensus.IncorrectEpochNumber.selector, epochNumber, _epoch);
+            expected = abi.encodeWithSelector(
+                IDaveConsensus.IncorrectEpochNumber.selector, epochNumber, _epoch
+            );
         } else if (_claimed[_epoch][slot]) {
-            expected = abi.encodeWithSelector(IDaveConsensus.SentryAlreadyClaimed.selector, epochNumber, slot);
+            expected = abi.encodeWithSelector(
+                IDaveConsensus.SentryAlreadyClaimed.selector, epochNumber, slot
+            );
         }
 
         vm.recordLogs();
@@ -751,7 +832,9 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
             caller,
             address(consensus),
             0,
-            abi.encodeCall(IDaveConsensus.submitSentryClaim, (epochNumber, Machine.Hash.wrap(state))),
+            abi.encodeCall(
+                IDaveConsensus.submitSentryClaim, (epochNumber, Machine.Hash.wrap(state))
+            ),
             expected
         );
         Vm.Log[] memory logs = vm.getRecordedLogs();
@@ -779,12 +862,17 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         if (_foreclosed) {
             expected = _applicationForeclosed();
         } else if (epochNumber != _epoch) {
-            expected = abi.encodeWithSelector(IDaveConsensus.IncorrectEpochNumber.selector, epochNumber, _epoch);
+            expected = abi.encodeWithSelector(
+                IDaveConsensus.IncorrectEpochNumber.selector, epochNumber, _epoch
+            );
         } else if (!_staged) {
-            expected = abi.encodeWithSelector(IDaveConsensus.TournamentResultNotStaged.selector);
+            expected =
+                abi.encodeWithSelector(IDaveConsensus.TournamentResultNotStaged.selector);
         } else if (!unanimous && waited < claimStagingPeriod) {
             expected = abi.encodeWithSelector(
-                IDaveConsensus.ClaimStagingPeriodNotOverYet.selector, waited, claimStagingPeriod
+                IDaveConsensus.ClaimStagingPeriodNotOverYet.selector,
+                waited,
+                claimStagingPeriod
             );
         }
 
@@ -817,7 +905,11 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         for (uint256 slot = 1; slot <= sentryCount; ++slot) {
             if (_claimed[_epoch][slot]) {
                 bool agreed = _claim[_epoch][slot] == _stagedState;
-                ++_tallies[agreed ? Tally.AGREEING_CLAIMS_AT_ACCEPTANCE : Tally.DISSENTING_CLAIMS_AT_ACCEPTANCE];
+                ++_tallies[
+                    agreed
+                        ? Tally.AGREEING_CLAIMS_AT_ACCEPTANCE
+                        : Tally.DISSENTING_CLAIMS_AT_ACCEPTANCE
+                ];
             }
         }
 
@@ -825,9 +917,15 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         // its winner, read from the tournament's storage, not from a view.
         {
             Root storage retiring = _roots[_epoch];
-            (, Machine.Hash committed) =
-                retiring.tournament.getCommitment(Tree.Node.wrap(_entrantTree(retiring, retiring.dangling).root));
-            assertEq(Machine.Hash.unwrap(committed), _stagedState, "settled state is not the winner's");
+            (, Machine.Hash committed) = retiring.tournament
+                .getCommitment(
+                    Tree.Node.wrap(_entrantTree(retiring, retiring.dangling).root)
+                );
+            assertEq(
+                Machine.Hash.unwrap(committed),
+                _stagedState,
+                "settled state is not the winner's"
+            );
         }
 
         // The staged snapshot settles, then one span of pending inputs seals.
@@ -838,7 +936,8 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         _lowerBound = _upperBound;
         _inputCountAtSealing = _inputCount;
         uint256 pending = _inputCount - _lowerBound;
-        _upperBound = _lowerBound + (pending < EPOCH_INPUT_CAPACITY ? pending : EPOCH_INPUT_CAPACITY);
+        _upperBound = _lowerBound
+            + (pending < EPOCH_INPUT_CAPACITY ? pending : EPOCH_INPUT_CAPACITY);
         if (_upperBound - _lowerBound == EPOCH_INPUT_CAPACITY) {
             ++_tallies[Tally.EPOCHS_SEALED_AT_CAPACITY];
         }
@@ -851,7 +950,12 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         assertEq(logs[1].emitter, address(consensus));
         assertEq(logs[1].topics[0], IDaveConsensus.EpochSealed.selector);
         assertEq(logs[1].topics[1], bytes32(_epoch));
-        assertEq(logs[1].data, abi.encode(_lowerBound, _upperBound, _lastFinalizedState, _stagedOutputsRoot, next));
+        assertEq(
+            logs[1].data,
+            abi.encode(
+                _lowerBound, _upperBound, _lastFinalizedState, _stagedOutputsRoot, next
+            )
+        );
         _openRoot(next, _lastFinalizedState);
     }
 
@@ -860,20 +964,30 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
 
         bytes memory expected;
         if (caller != MANAGER) {
-            expected = abi.encodeWithSelector(IDaveConsensus.CallerIsNotSentryManager.selector, caller);
+            expected = abi.encodeWithSelector(
+                IDaveConsensus.CallerIsNotSentryManager.selector, caller
+            );
         } else if (_foreclosed) {
             expected = _applicationForeclosed();
         } else if (slot == 0) {
-            expected = abi.encodeWithSelector(IDaveConsensus.CannotRotateNonSentry.selector, current);
+            expected = abi.encodeWithSelector(
+                IDaveConsensus.CannotRotateNonSentry.selector, current
+            );
         } else if (next == address(0)) {
             expected = abi.encodeWithSelector(ISentryErrors.ZeroSentryAddress.selector);
         } else if (_slotOf[next] != 0) {
-            expected = abi.encodeWithSelector(ISentryErrors.DuplicatedSentryAddress.selector, _slotOf[next], next);
+            expected = abi.encodeWithSelector(
+                ISentryErrors.DuplicatedSentryAddress.selector, _slotOf[next], next
+            );
         }
 
         vm.recordLogs();
         (bool succeeded,) = _perform(
-            caller, address(consensus), 0, abi.encodeCall(IDaveConsensus.rotateSentry, (current, next)), expected
+            caller,
+            address(consensus),
+            0,
+            abi.encodeCall(IDaveConsensus.rotateSentry, (current, next)),
+            expected
         );
         Vm.Log[] memory logs = vm.getRecordedLogs();
         if (!succeeded) {
@@ -905,7 +1019,9 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
             expected = abi.encodeWithSelector(IApplication.Foreclosed.selector);
         }
 
-        (bool succeeded,) = _perform(caller, address(app), 0, abi.encodeCall(IApplication.foreclose, ()), expected);
+        (bool succeeded,) = _perform(
+            caller, address(app), 0, abi.encodeCall(IApplication.foreclose, ()), expected
+        );
         if (!succeeded) {
             return;
         }
@@ -928,7 +1044,9 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
             if (keccak256(data) == stored) {
                 expectedRoot = _inputRoot[position];
             } else {
-                expected = abi.encodeWithSelector(IDaveConsensus.InputHashMismatch.selector, keccak256(data), stored);
+                expected = abi.encodeWithSelector(
+                    IDaveConsensus.InputHashMismatch.selector, keccak256(data), stored
+                );
             }
         }
 
@@ -995,11 +1113,19 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         assertEq(lower, _lowerBound, "lower bound");
         assertEq(upper, _upperBound, "upper bound");
         assertEq(_roots.length, _epoch + 1, "one root per sealed epoch");
-        assertEq(address(tournament), address(_roots[_epoch].tournament), "live tournament");
+        assertEq(
+            address(tournament), address(_roots[_epoch].tournament), "live tournament"
+        );
         assertEq(isStaged, _staged, "staged flag");
         assertEq(stagingBlock, _staged ? _stagedAt : 0, "staging block");
-        assertEq(Machine.Hash.unwrap(state), _staged ? _stagedState : bytes32(0), "staged state");
-        assertEq(outputsRoot, _staged ? _stagedOutputsRoot : bytes32(0), "staged outputs root");
+        assertEq(
+            Machine.Hash.unwrap(state),
+            _staged ? _stagedState : bytes32(0),
+            "staged state"
+        );
+        assertEq(
+            outputsRoot, _staged ? _stagedOutputsRoot : bytes32(0), "staged outputs root"
+        );
 
         assertLe(upper - lower, EPOCH_INPUT_CAPACITY, "span above capacity");
         assertLe(upper, _inputCountAtSealing, "sealed past the InputBox");
@@ -1008,13 +1134,19 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         uint256[8] memory indices = _finalityProbes();
         for (uint256 i; i < indices.length; ++i) {
             assertEq(
-                consensus.wasInputFinalized(address(app), indices[i], i), indices[i] < _lowerBound, "input finality"
+                consensus.wasInputFinalized(address(app), indices[i], i),
+                indices[i] < _lowerBound,
+                "input finality"
             );
         }
     }
 
     function _assertSettledValues() internal view {
-        assertEq(consensus.getLastFinalizedMachineMerkleRoot(address(app)), _lastFinalizedState, "last finalized state");
+        assertEq(
+            consensus.getLastFinalizedMachineMerkleRoot(address(app)),
+            _lastFinalizedState,
+            "last finalized state"
+        );
         bytes32[11] memory roots = _outputsRootCandidates();
         for (uint256 i; i < roots.length; ++i) {
             assertEq(
@@ -1028,19 +1160,29 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     function _assertSentries() internal view {
         assertEq(consensus.getNumberOfSentries(), sentryCount, "sentry count");
         assertEq(consensus.getSentryById(0), address(0), "slot zero");
-        assertEq(consensus.getSentryById(sentryCount + 1), address(0), "slot past the last");
+        assertEq(
+            consensus.getSentryById(sentryCount + 1), address(0), "slot past the last"
+        );
         for (uint256 slot = 1; slot <= sentryCount; ++slot) {
             assertEq(consensus.getSentryById(slot), _slotHolder[slot], "slot holder");
         }
         for (uint256 i; i < _sentryPool.length; ++i) {
-            assertEq(consensus.getSentryId(_sentryPool[i]), _slotOf[_sentryPool[i]], "slot of address");
+            assertEq(
+                consensus.getSentryId(_sentryPool[i]),
+                _slotOf[_sentryPool[i]],
+                "slot of address"
+            );
         }
 
         // The previous, current and next epochs: claims land in the current
         // one only.
         for (uint256 e = _epoch == 0 ? 0 : _epoch - 1; e <= _epoch + 1; ++e) {
             for (uint256 slot; slot <= sentryCount + 1; ++slot) {
-                assertEq(consensus.hasSentryClaimedInEpoch(e, slot), _claimed[e][slot], "claimed flag");
+                assertEq(
+                    consensus.hasSentryClaimedInEpoch(e, slot),
+                    _claimed[e][slot],
+                    "claimed flag"
+                );
             }
         }
         for (uint256 i; i < CLAIMABLE_STATES; ++i) {
@@ -1051,7 +1193,11 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
                     ++count;
                 }
             }
-            assertEq(consensus.getSentryClaimCount(_epoch, Machine.Hash.wrap(state)), count, "claim count");
+            assertEq(
+                consensus.getSentryClaimCount(_epoch, Machine.Hash.wrap(state)),
+                count,
+                "claim count"
+            );
         }
     }
 
@@ -1095,15 +1241,31 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
             assertEq(isStaged, _staged, "acceptance readiness: staged");
             assertEq(epochNumber, _epoch, "acceptance readiness: epoch");
             assertEq(agreed, _staged && _unanimous(), "sentry agreement");
-            assertEq(periodOver, _staged && vm.getBlockNumber() - _stagedAt >= claimStagingPeriod, "period over");
-            assertEq(Machine.Hash.unwrap(state), _staged ? _stagedState : bytes32(0), "state to accept");
-            assertEq(outputsRoot, _staged ? _stagedOutputsRoot : bytes32(0), "outputs root to accept");
+            assertEq(
+                periodOver,
+                _staged && vm.getBlockNumber() - _stagedAt >= claimStagingPeriod,
+                "period over"
+            );
+            assertEq(
+                Machine.Hash.unwrap(state),
+                _staged ? _stagedState : bytes32(0),
+                "state to accept"
+            );
+            assertEq(
+                outputsRoot,
+                _staged ? _stagedOutputsRoot : bytes32(0),
+                "outputs root to accept"
+            );
         }
     }
 
     function _assertInputBinding() internal view {
         uint256 span = _upperBound - _lowerBound;
-        assertEq(consensus.provideMerkleRootOfInput(span, ""), bytes32(0), "padding at the bound");
+        assertEq(
+            consensus.provideMerkleRootOfInput(span, ""),
+            bytes32(0),
+            "padding at the bound"
+        );
         assertEq(
             consensus.provideMerkleRootOfInput(type(uint256).max - _lowerBound, hex"00"),
             bytes32(0),
@@ -1123,7 +1285,9 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     /// `settled` must not bind that input's bytes. Reverting is tolerated.
     function _assertNeverBound(uint256 settled) internal view {
         uint256 index = type(uint256).max - _lowerBound + 1 + settled;
-        try consensus.provideMerkleRootOfInput(index, _input[settled]) returns (bytes32 root) {
+        try consensus.provideMerkleRootOfInput(index, _input[settled]) returns (
+            bytes32 root
+        ) {
             assertEq(root, bytes32(0), "a position past uint256 bound a settled input");
         } catch {}
     }
@@ -1134,7 +1298,11 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         bytes32 stored;
         if (input.length != 0) {
             stored = keccak256(input);
-            assertEq(consensus.provideMerkleRootOfInput(index, input), _inputRoot[position], "bound input root");
+            assertEq(
+                consensus.provideMerkleRootOfInput(index, input),
+                _inputRoot[position],
+                "bound input root"
+            );
         }
 
         bytes memory other = abi.encodePacked(input, hex"00");
@@ -1143,7 +1311,9 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         } catch (bytes memory reason) {
             assertEq(
                 reason,
-                abi.encodeWithSelector(IDaveConsensus.InputHashMismatch.selector, keccak256(other), stored),
+                abi.encodeWithSelector(
+                    IDaveConsensus.InputHashMismatch.selector, keccak256(other), stored
+                ),
                 "mismatch names both hashes"
             );
         }
@@ -1153,7 +1323,11 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     /// only at a join and at an explicit recovery.
     function _assertTournamentBalances() internal view {
         for (uint256 i; i < _roots.length; ++i) {
-            assertEq(address(_roots[i].tournament).balance, _roots[i].balance, "tournament balance");
+            assertEq(
+                address(_roots[i].tournament).balance,
+                _roots[i].balance,
+                "tournament balance"
+            );
         }
     }
 
@@ -1164,48 +1338,75 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     function _viewDigest() internal view returns (bytes32 digest) {
         address application = address(app);
         digest = _fold(digest, abi.encodeCall(IDaveConsensus.getCurrentSealedEpoch, ()));
-        digest = _fold(digest, abi.encodeCall(consensus.getLastFinalizedMachineMerkleRoot, (application)));
+        digest = _fold(
+            digest,
+            abi.encodeCall(consensus.getLastFinalizedMachineMerkleRoot, (application))
+        );
         digest = _fold(digest, abi.encodeCall(IDaveConsensus.getInputBox, ()));
         digest = _fold(digest, abi.encodeCall(IDaveConsensus.getApplicationContract, ()));
         digest = _fold(digest, abi.encodeCall(IDaveConsensus.getTournamentFactory, ()));
         digest = _fold(digest, abi.encodeCall(IDaveConsensus.getClaimStagingPeriod, ()));
         digest = _fold(digest, abi.encodeCall(IDaveConsensus.getSentryManager, ()));
         digest = _fold(digest, abi.encodeCall(IDaveConsensus.getNumberOfSentries, ()));
-        digest = _fold(digest, abi.encodeCall(IDaveConsensus.getDeploymentBlockNumber, ()));
+        digest =
+            _fold(digest, abi.encodeCall(IDaveConsensus.getDeploymentBlockNumber, ()));
         digest = keccak256(abi.encode(digest, inputBox.getNumberOfInputs(application)));
 
         bytes32[11] memory roots = _outputsRootCandidates();
         for (uint256 i; i < roots.length; ++i) {
-            digest = _fold(digest, abi.encodeCall(consensus.isOutputsMerkleRootValid, (application, roots[i])));
+            digest = _fold(
+                digest,
+                abi.encodeCall(
+                    consensus.isOutputsMerkleRootValid, (application, roots[i])
+                )
+            );
         }
         uint256[8] memory indices = _finalityProbes();
         for (uint256 i; i < indices.length; ++i) {
-            digest = _fold(digest, abi.encodeCall(consensus.wasInputFinalized, (application, indices[i], i)));
+            digest = _fold(
+                digest,
+                abi.encodeCall(consensus.wasInputFinalized, (application, indices[i], i))
+            );
         }
         for (uint256 i; i < _sentryPool.length; ++i) {
-            digest = _fold(digest, abi.encodeCall(IDaveConsensus.getSentryId, (_sentryPool[i])));
+            digest = _fold(
+                digest, abi.encodeCall(IDaveConsensus.getSentryId, (_sentryPool[i]))
+            );
         }
         for (uint256 slot; slot <= sentryCount + 1; ++slot) {
             digest = _fold(digest, abi.encodeCall(IDaveConsensus.getSentryById, (slot)));
             for (uint256 e = _epoch == 0 ? 0 : _epoch - 1; e <= _epoch + 1; ++e) {
-                digest = _fold(digest, abi.encodeCall(IDaveConsensus.hasSentryClaimedInEpoch, (e, slot)));
+                digest = _fold(
+                    digest,
+                    abi.encodeCall(IDaveConsensus.hasSentryClaimedInEpoch, (e, slot))
+                );
             }
         }
         for (uint256 i; i < CLAIMABLE_STATES; ++i) {
             digest = _fold(
                 digest,
-                abi.encodeCall(IDaveConsensus.getSentryClaimCount, (_epoch, Machine.Hash.wrap(_claimableState(i))))
+                abi.encodeCall(
+                    IDaveConsensus.getSentryClaimCount,
+                    (_epoch, Machine.Hash.wrap(_claimableState(i)))
+                )
             );
         }
 
         // Right bytes, other bytes, and the padding at the bound.
         uint256 span = _upperBound - _lowerBound;
-        digest = _fold(digest, abi.encodeCall(consensus.provideMerkleRootOfInput, (span, "")));
+        digest =
+            _fold(digest, abi.encodeCall(consensus.provideMerkleRootOfInput, (span, "")));
         if (span > 0) {
             bytes memory input = _input[_lowerBound];
-            digest = _fold(digest, abi.encodeCall(consensus.provideMerkleRootOfInput, (0, input)));
             digest = _fold(
-                digest, abi.encodeCall(consensus.provideMerkleRootOfInput, (0, abi.encodePacked(input, hex"00")))
+                digest, abi.encodeCall(consensus.provideMerkleRootOfInput, (0, input))
+            );
+            digest = _fold(
+                digest,
+                abi.encodeCall(
+                    consensus.provideMerkleRootOfInput,
+                    (0, abi.encodePacked(input, hex"00"))
+                )
             );
         }
     }
@@ -1238,17 +1439,24 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         return _machines[machine].outputsRoot;
     }
 
-    function _proofOf(uint8 machine, uint8 alteration) internal view returns (MachineValidityProof memory proof) {
+    function _proofOf(uint8 machine, uint8 alteration)
+        internal
+        view
+        returns (MachineValidityProof memory proof)
+    {
         proof = abi.decode(_machines[machine].proof, (MachineValidityProof));
         if (alteration == SHORT_IFLAGS_SIBLINGS) {
-            proof.iflagsYProof.siblings = _resized(proof.iflagsYProof.siblings, proof.iflagsYProof.siblings.length - 1);
+            proof.iflagsYProof.siblings = _resized(
+                proof.iflagsYProof.siblings, proof.iflagsYProof.siblings.length - 1
+            );
         } else if (alteration == ALTERED_IFLAGS_BLOCK) {
             proof.iflagsYProof.dataBlock = ~proof.iflagsYProof.dataBlock;
         } else if (alteration == ALTERED_HTIF_SIBLING) {
             proof.htifTohostProof.siblings[7] = ~proof.htifTohostProof.siblings[7];
         } else if (alteration == LONG_TX_SIBLINGS) {
-            proof.txBufferProof.siblings =
-                _resized(proof.txBufferProof.siblings, proof.txBufferProof.siblings.length + 1);
+            proof.txBufferProof.siblings = _resized(
+                proof.txBufferProof.siblings, proof.txBufferProof.siblings.length + 1
+            );
         } else if (alteration == ALTERED_OUTPUTS_ROOT) {
             proof.txBufferProof.dataBlock = _alteredOutputsRoot(machine);
         }
@@ -1301,20 +1509,27 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     // Model internals
     //
 
-    function _perform(address caller, address target, uint256 value, bytes memory callData, bytes memory expectedError)
-        internal
-        returns (bool succeeded, bytes memory returned)
-    {
+    function _perform(
+        address caller,
+        address target,
+        uint256 value,
+        bytes memory callData,
+        bytes memory expectedError
+    ) internal returns (bool succeeded, bytes memory returned) {
         vm.prank(caller);
         (succeeded, returned) = target.call{value: value}(callData);
         if (expectedError.length == 0) {
             require(succeeded, ModelLegalCallReverted(target, callData, returned));
             ++performed[_selectorOf(callData)];
         } else {
-            require(!succeeded, ModelIllegalCallSucceeded(target, callData, expectedError));
+            require(
+                !succeeded, ModelIllegalCallSucceeded(target, callData, expectedError)
+            );
             require(
                 keccak256(returned) == keccak256(expectedError),
-                ModelIllegalCallRevertedOtherwise(target, callData, expectedError, returned)
+                ModelIllegalCallRevertedOtherwise(
+                    target, callData, expectedError, returned
+                )
             );
             ++rejected[_selectorOf(callData)][_selectorOf(expectedError)];
         }
@@ -1330,27 +1545,45 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     /// @dev A result is stageable when the proof opens the winner's state at
     /// iflags.Y, HTIF tohost and the first TX-buffer block, in that order,
     /// and the state is a manual yield that accepted its input.
-    function _proofVerdict(uint8 winner, uint8 proofMachine, uint8 alteration) internal pure returns (bytes memory) {
+    function _proofVerdict(uint8 winner, uint8 proofMachine, uint8 alteration)
+        internal
+        pure
+        returns (bytes memory)
+    {
         if (alteration == SHORT_IFLAGS_SIBLINGS) {
-            return abi.encodeWithSelector(MachineValidationErrors.InvalidSiblingsArrayLength.selector);
+            return abi.encodeWithSelector(
+                MachineValidationErrors.InvalidSiblingsArrayLength.selector
+            );
         }
         if (proofMachine != winner || alteration == ALTERED_IFLAGS_BLOCK) {
-            return abi.encodeWithSelector(MachineValidationErrors.InvalidMachineMerkleProof.selector);
+            return abi.encodeWithSelector(
+                MachineValidationErrors.InvalidMachineMerkleProof.selector
+            );
         }
         if (winner == UNSET_IFLAGS_Y) {
-            return abi.encodeWithSelector(MachineValidationErrors.InvalidPostEpochMachineIflagsYRegister.selector);
+            return abi.encodeWithSelector(
+                MachineValidationErrors.InvalidPostEpochMachineIflagsYRegister.selector
+            );
         }
         if (alteration == ALTERED_HTIF_SIBLING) {
-            return abi.encodeWithSelector(MachineValidationErrors.InvalidMachineMerkleProof.selector);
+            return abi.encodeWithSelector(
+                MachineValidationErrors.InvalidMachineMerkleProof.selector
+            );
         }
         if (winner == NOT_ACCEPTED) {
-            return abi.encodeWithSelector(MachineValidationErrors.InvalidPostEpochMachineHtifTohostRegister.selector);
+            return abi.encodeWithSelector(
+                MachineValidationErrors.InvalidPostEpochMachineHtifTohostRegister.selector
+            );
         }
         if (alteration == LONG_TX_SIBLINGS) {
-            return abi.encodeWithSelector(MachineValidationErrors.InvalidSiblingsArrayLength.selector);
+            return abi.encodeWithSelector(
+                MachineValidationErrors.InvalidSiblingsArrayLength.selector
+            );
         }
         if (alteration == ALTERED_OUTPUTS_ROOT) {
-            return abi.encodeWithSelector(MachineValidationErrors.InvalidMachineMerkleProof.selector);
+            return abi.encodeWithSelector(
+                MachineValidationErrors.InvalidMachineMerkleProof.selector
+            );
         }
         return "";
     }
@@ -1373,14 +1606,22 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
 
     /// @return deadline The first block at which the responder has timed out
     /// @return eliminableAt The first block at which neither side survives
-    function _matchSchedule(Root storage root) internal view returns (uint64 deadline, uint64 eliminableAt) {
+    function _matchSchedule(Root storage root)
+        internal
+        view
+        returns (uint64 deadline, uint64 eliminableAt)
+    {
         Entrant storage responder = root.entrant[root.awaitingSeal ? 1 : 0];
         Entrant storage waiting = root.entrant[root.awaitingSeal ? 0 : 1];
         deadline = responder.startedAt + responder.allowance;
         eliminableAt = deadline + waiting.allowance;
     }
 
-    function _timeoutOutcome(Root storage root, uint64 current) internal view returns (uint8 outcome, uint64 overdue) {
+    function _timeoutOutcome(Root storage root, uint64 current)
+        internal
+        view
+        returns (uint8 outcome, uint64 overdue)
+    {
         if (!root.matchLive) {
             return (0, 0);
         }
@@ -1401,23 +1642,36 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         root.outcomeTallied = true;
         Tally kind;
         if (root.dangling == NONE) {
-            kind = root.entrants == 0 ? Tally.ROOTS_LEFT_EMPTY : Tally.ROOTS_LOST_TO_DOUBLE_ELIMINATION;
+            kind = root.entrants == 0
+                ? Tally.ROOTS_LEFT_EMPTY
+                : Tally.ROOTS_LOST_TO_DOUBLE_ELIMINATION;
         } else if (root.entrants == 1) {
             kind = Tally.ROOTS_WON_UNCONTESTED;
         } else {
-            kind = root.dangling == 0 ? Tally.ROOTS_WON_BY_FIRST_ENTRANT : Tally.ROOTS_WON_BY_SECOND_ENTRANT;
+            kind = root.dangling == 0
+                ? Tally.ROOTS_WON_BY_FIRST_ENTRANT
+                : Tally.ROOTS_WON_BY_SECOND_ENTRANT;
         }
         ++_tallies[kind];
     }
 
     function _openRoot(ITournament tournament, bytes32 initialState) internal {
         for (uint256 i; i < _roots.length; ++i) {
-            assertNotEq(address(_roots[i].tournament), address(tournament), "a tournament served two epochs");
+            assertNotEq(
+                address(_roots[i].tournament),
+                address(tournament),
+                "a tournament served two epochs"
+            );
         }
         // Clone arguments, not a consensus getter: the root starts from the
         // settled state and asks this consensus for its inputs.
-        ITournament.TournamentArguments memory arguments = tournament.tournamentArguments();
-        assertEq(Machine.Hash.unwrap(arguments.commitmentArgs.initialHash), initialState, "root initial state");
+        ITournament.TournamentArguments memory arguments =
+            tournament.tournamentArguments();
+        assertEq(
+            Machine.Hash.unwrap(arguments.commitmentArgs.initialHash),
+            initialState,
+            "root initial state"
+        );
         assertEq(address(arguments.provider), address(consensus), "root data provider");
         assertEq(arguments.level, 0);
         assertEq(arguments.commitmentArgs.height, ROOT_HEIGHT);
@@ -1432,14 +1686,20 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     }
 
     /// @notice The one tournament the factory created in `logs`.
-    function _createdTournament(Vm.Log[] memory logs) internal view returns (ITournament tournament) {
+    function _createdTournament(Vm.Log[] memory logs)
+        internal
+        view
+        returns (ITournament tournament)
+    {
         uint256 created;
         for (uint256 i; i < logs.length; ++i) {
             if (
                 logs[i].emitter == address(tournamentFactory)
                     && logs[i].topics[0] == ITournamentFactory.TournamentCreated.selector
             ) {
-                (address clone,,) = abi.decode(logs[i].data, (address, ITournament.TournamentDescriptor, uint256));
+                (address clone,,) = abi.decode(
+                    logs[i].data, (address, ITournament.TournamentDescriptor, uint256)
+                );
                 tournament = ITournament(clone);
                 ++created;
             }
@@ -1455,8 +1715,14 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
             standing.standing = ITournament.TournamentStanding.ROOT_WINNER;
             standing.hasCandidate = true;
             standing.candidate = Tree.Node.wrap(keccak256("another candidate"));
-            standing.finalState =
-                Machine.Hash.wrap(stateOf(_stagedState == stateOf(SETTLING_ONE) ? SETTLING_TWO : SETTLING_ONE));
+            standing.finalState = Machine.Hash
+                .wrap(
+                    stateOf(
+                        _stagedState == stateOf(SETTLING_ONE)
+                            ? SETTLING_TWO
+                            : SETTLING_ONE
+                    )
+                );
             vm.mockCall(address(tournament), query, abi.encode(standing));
         } else if (report == REPORT_FAILED_ROOT) {
             standing.standing = ITournament.TournamentStanding.ROOT_FAILED;
@@ -1467,7 +1733,9 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     }
 
     function _applicationForeclosed() internal view returns (bytes memory) {
-        return abi.encodeWithSelector(IApplicationChecker.ApplicationForeclosed.selector, address(app));
+        return abi.encodeWithSelector(
+            IApplicationChecker.ApplicationForeclosed.selector, address(app)
+        );
     }
 
     //
@@ -1479,9 +1747,12 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         view
         returns (EntrantTree memory tree)
     {
-        tree.leaf0 = keccak256(abi.encode(address(this), epochNumber, entrant, uint256(0)));
-        tree.leaf1 = keccak256(abi.encode(address(this), epochNumber, entrant, uint256(1)));
-        bytes32 leaf2 = keccak256(abi.encode(address(this), epochNumber, entrant, uint256(2)));
+        tree.leaf0 =
+            keccak256(abi.encode(address(this), epochNumber, entrant, uint256(0)));
+        tree.leaf1 =
+            keccak256(abi.encode(address(this), epochNumber, entrant, uint256(1)));
+        bytes32 leaf2 =
+            keccak256(abi.encode(address(this), epochNumber, entrant, uint256(2)));
         tree.left = keccak256(abi.encode(tree.leaf0, tree.leaf1));
         tree.right = keccak256(abi.encode(leaf2, finalState));
         tree.root = keccak256(abi.encode(tree.left, tree.right));
@@ -1493,19 +1764,28 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     /// @notice The tree of an entrant of the live root.
     /// @dev An entrant that never joined still has a tree, so that calls on
     /// a match that does not exist carry a well-formed id.
-    function _entrantTree(Root storage root, uint8 index) internal view returns (EntrantTree memory) {
+    function _entrantTree(Root storage root, uint8 index)
+        internal
+        view
+        returns (EntrantTree memory)
+    {
         return _tree(_epoch, index, stateOf(root.entrant[index].machine));
     }
 
     function _matchId(Root storage root) internal view returns (Match.Id memory) {
-        return Match.Id(Tree.Node.wrap(_entrantTree(root, 0).root), Tree.Node.wrap(_entrantTree(root, 1).root));
+        return Match.Id(
+            Tree.Node.wrap(_entrantTree(root, 0).root),
+            Tree.Node.wrap(_entrantTree(root, 1).root)
+        );
     }
 
     //
     // Pool machines: deterministic states of the reference emulator model
     //
 
-    function _buildMachine(uint8 index, function(LibEmulator.State storage) init) private {
+    function _buildMachine(uint8 index, function(LibEmulator.State storage) init)
+        private
+    {
         LibEmulator.ProofComponents memory components = _newProofComponents(init);
         _machines[index].state = components.getMachineMerkleRoot();
         _machines[index].outputsRoot = components.outputsMerkleRoot;
@@ -1683,7 +1963,11 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         }
     }
 
-    function _probeBytes(uint256 position, uint256 choice) internal view returns (bytes memory) {
+    function _probeBytes(uint256 position, uint256 choice)
+        internal
+        view
+        returns (bytes memory)
+    {
         bytes memory input = _input[position];
         uint256 kind = choice % 8;
         if (kind < 3) {
@@ -1721,7 +2005,11 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         }
     }
 
-    function _earlier(uint256 best, uint256 candidate, uint256 current) internal pure returns (uint256) {
+    function _earlier(uint256 best, uint256 candidate, uint256 current)
+        internal
+        pure
+        returns (uint256)
+    {
         if (candidate > current && (best == 0 || candidate < best)) {
             return candidate;
         }
@@ -1738,7 +2026,10 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
     function _passTimeTo(uint256 target, uint256 choice) internal {
         Root storage root = _roots[_epoch];
         uint64 current = _now();
-        if (current < root.startedAt + ROOT_ALLOWANCE && target >= root.startedAt + ROOT_ALLOWANCE) {
+        if (
+            current < root.startedAt + ROOT_ALLOWANCE
+                && target >= root.startedAt + ROOT_ALLOWANCE
+        ) {
             if (root.entrants == 0 && choice % 8 != 0) {
                 joinRootWith(_machineFor(choice >> 8));
             }
@@ -1748,11 +2039,17 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         }
         if (root.matchLive) {
             Entrant storage one = root.entrant[0];
-            if (!root.awaitingSeal && current - one.startedAt < one.allowance && (choice >> 32) % 3 == 0) {
+            if (
+                !root.awaitingSeal && current - one.startedAt < one.allowance
+                    && (choice >> 32) % 3 == 0
+            ) {
                 respondInMatch();
             }
             (uint64 deadline, uint64 eliminableAt) = _matchSchedule(root);
-            if (current < eliminableAt && target >= eliminableAt && (choice >> 40) % 4 != 0) {
+            if (
+                current < eliminableAt && target >= eliminableAt
+                    && (choice >> 40) % 4 != 0
+            ) {
                 if (current < deadline) {
                     vm.roll(deadline);
                 }
@@ -1769,18 +2066,23 @@ contract DaveConsensusLifecycleHandler is ConsensusTestUtils, DaveConsensusLifec
         _tallyOutcome(_roots[_epoch]);
     }
 
-    function _repeat(bytes4[] memory selectors, uint256 next, bytes4 selector, uint256 times)
-        private
-        pure
-        returns (uint256)
-    {
+    function _repeat(
+        bytes4[] memory selectors,
+        uint256 next,
+        bytes4 selector,
+        uint256 times
+    ) private pure returns (uint256) {
         for (uint256 i; i < times; ++i) {
             selectors[next++] = selector;
         }
         return next;
     }
 
-    function _resized(bytes32[] memory array, uint256 length) private pure returns (bytes32[] memory resized) {
+    function _resized(bytes32[] memory array, uint256 length)
+        private
+        pure
+        returns (bytes32[] memory resized)
+    {
         resized = new bytes32[](length);
         for (uint256 i; i < length && i < array.length; ++i) {
             resized[i] = array[i];

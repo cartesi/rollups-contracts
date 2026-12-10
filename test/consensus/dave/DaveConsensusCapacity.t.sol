@@ -3,19 +3,27 @@
 
 pragma solidity ^0.8.30;
 
+import {DaveConsensus} from "../../../src/consensus/dave/DaveConsensus.sol";
+import {IDaveConsensus} from "../../../src/consensus/dave/IDaveConsensus.sol";
 import {IApplication} from "../../../src/dapp/IApplication.sol";
 import {IInputBox} from "../../../src/inputs/IInputBox.sol";
+import {EmulatorConstants} from "cartesi-machine-solidity-step-0.17.0/src/EmulatorConstants.sol";
 import {Test} from "forge-std-1.9.6/src/Test.sol";
 import {ITournament} from "prt-contracts/ITournament.sol";
 import {ITournamentFactory} from "prt-contracts/ITournamentFactory.sol";
 import {Machine} from "prt-contracts/types/Machine.sol";
-import {DaveConsensus} from "../../../src/consensus/dave/DaveConsensus.sol";
-import {IDaveConsensus} from "../../../src/consensus/dave/IDaveConsensus.sol";
-import {EmulatorConstants} from "cartesi-machine-solidity-step-0.17.0/src/EmulatorConstants.sol";
 
 contract CapacityConsensus is DaveConsensus {
     constructor(IInputBox inputBox, address app, ITournamentFactory factory)
-        DaveConsensus(inputBox, app, factory, Machine.Hash.wrap(bytes32(0)), 0, address(0), new address[](0))
+        DaveConsensus(
+            inputBox,
+            app,
+            factory,
+            Machine.Hash.wrap(bytes32(0)),
+            0,
+            address(0),
+            new address[](0)
+        )
     {}
 
     // Isolate sealing from validity proofs and tournament resolution, covered
@@ -26,7 +34,8 @@ contract CapacityConsensus is DaveConsensus {
 }
 
 contract DaveConsensusCapacityTest is Test {
-    uint256 constant CAPACITY = 1 << EmulatorConstants.ROLLUP_LOG2_MAX_ADVANCE_STATES_PER_EPOCH;
+    uint256 constant CAPACITY =
+        1 << EmulatorConstants.ROLLUP_LOG2_MAX_ADVANCE_STATES_PER_EPOCH;
     IInputBox constant INPUT_BOX = IInputBox(address(0x100));
     address constant APP = address(0x200);
     ITournamentFactory constant FACTORY = ITournamentFactory(address(0x300));
@@ -34,13 +43,19 @@ contract DaveConsensusCapacityTest is Test {
 
     function setUp() external {
         vm.mockCall(
-            address(FACTORY), abi.encodeWithSelector(ITournamentFactory.instantiate.selector), abi.encode(TOURNAMENT)
+            address(FACTORY),
+            abi.encodeWithSelector(ITournamentFactory.instantiate.selector),
+            abi.encode(TOURNAMENT)
         );
         vm.mockCall(APP, abi.encodeCall(IApplication.isForeclosed, ()), abi.encode(false));
     }
 
     function _count(uint256 count) internal {
-        vm.mockCall(address(INPUT_BOX), abi.encodeCall(IInputBox.getNumberOfInputs, (APP)), abi.encode(count));
+        vm.mockCall(
+            address(INPUT_BOX),
+            abi.encodeCall(IInputBox.getNumberOfInputs, (APP)),
+            abi.encode(count)
+        );
     }
 
     function _deploy(uint256 count) internal returns (CapacityConsensus) {
@@ -51,11 +66,19 @@ contract DaveConsensusCapacityTest is Test {
 
     function _expectSeal(uint256 epoch, uint256 lower, uint256 upper) internal {
         vm.expectEmit(true, false, false, true);
-        emit IDaveConsensus.EpochSealed(epoch, lower, upper, Machine.Hash.wrap(bytes32(0)), bytes32(0), TOURNAMENT);
+        emit IDaveConsensus.EpochSealed(
+            epoch, lower, upper, Machine.Hash.wrap(bytes32(0)), bytes32(0), TOURNAMENT
+        );
     }
 
-    function _bounds(CapacityConsensus consensus, uint256 epoch, uint256 lower, uint256 upper) internal view {
-        (uint256 actualEpoch, uint256 actualLower, uint256 actualUpper,,,,,) = consensus.getCurrentSealedEpoch();
+    function _bounds(
+        CapacityConsensus consensus,
+        uint256 epoch,
+        uint256 lower,
+        uint256 upper
+    ) internal view {
+        (uint256 actualEpoch, uint256 actualLower, uint256 actualUpper,,,,,) =
+            consensus.getCurrentSealedEpoch();
         assertEq(actualEpoch, epoch);
         assertEq(actualLower, lower);
         assertEq(actualUpper, upper);
