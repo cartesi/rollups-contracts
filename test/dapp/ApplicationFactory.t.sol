@@ -894,6 +894,9 @@ contract ApplicationFactoryTest is
         IApplication appContract,
         bytes32 lastFinalizedMachineMerkleRoot
     ) internal {
+        // No mock answers at one of Forge's own addresses: a call to the
+        // cheatcode address is taken for a cheatcode, which it is not.
+        assumeNotForgeAddress(address(outputsMerkleRootValidator));
         vm.mockCall(
             address(outputsMerkleRootValidator),
             abi.encodeCall(
