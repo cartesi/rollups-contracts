@@ -11,7 +11,7 @@ integrity = "4cb7f3777f67fdf4b7d0e2f94d2f93f198b2e5dce718b7062ac7c2c83e1183bd"
 name = "cartesi-prt-contracts"
 version = "3.0.0-beta.2"
 git = "https://github.com/cartesi/dave.git"
-rev = "1afef2d57367f5d910bbc4c837732e4535e4e8b1"
+rev = "6a2e5dc8a2f4a8f2697fb865082a1f2544c04277"
 
 [[dependencies]]
 name = "forge-std"
