@@ -93,6 +93,10 @@ contract DaveConsensusProviderGasTest is Test {
         _inputBox.addInput(APP_CONTRACT, payload);
     }
 
+    /// @dev Runs without call isolation: the two calls below are compared as
+    /// calls of one transaction, and with isolation Forge runs each as a
+    /// transaction of its own, in which the second finds nothing touched.
+    /// forge-config: default.isolate = false
     function testProviderCallOnLargestInputFitsTheAllowance() external view {
         // Read the provider and the input before measuring, so that
         // the reads from this contract's storage are not measured.
