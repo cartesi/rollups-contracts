@@ -373,7 +373,8 @@ contract Application is
             appContract,
             inputSender,
             blockNumber,
-            blockTimestamp,/* prevRandao */,
+            blockTimestamp,
+            /* prevRandao */,
             index,
             inputPayload
         ) =

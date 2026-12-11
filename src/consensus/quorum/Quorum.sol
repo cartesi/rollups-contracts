@@ -167,7 +167,8 @@ contract Quorum is IQuorum, AbstractConsensus {
         uint256 id
     ) external view override returns (bool) {
         return _getVotes(appContract, lastProcessedBlockNumber, machineMerkleRoot)
-            .inFavorById.get(id);
+            .inFavorById
+            .get(id);
     }
 
     /// @notice Get a `Votes` structure from storage from a given epoch.
