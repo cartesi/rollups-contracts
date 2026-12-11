@@ -29,7 +29,7 @@
 
 - On Ethereum Mainnet and Ethereum Sepolia, pass `--skip-simulation` to Forge when the `deploy-*` Makefile targets broadcast, so that each gas limit is taken from the chain
 
-  On Ethereum Sepolia, the limits of Forge's own simulation are about a fifth of what each deployment needs: every transaction of a broadcast is mined and fails, for the core contracts as for `DaveAppFactory`. The deployment scripts of PRT pass the option for the same reason. It is not to be given again in `DEPLOY_OPTS`. The networks are listed in `SKIP_SIMULATION_CHAINS` in the `Makefile`, and the targets of the others do not pass the option.
+  With Foundry 1.5.1, the limits of Forge's own simulation were about a fifth of what each deployment needs on Ethereum Sepolia: every transaction of a broadcast was mined and failed, for the core contracts as for `DaveAppFactory`. The deployment scripts of PRT pass the option for the same reason. With Foundry 1.10.1 the limits are enough there, and the targets pass the option all the same, so that a limit does not depend on the prices the installed Foundry has for the chain. It is not to be given again in `DEPLOY_OPTS`. The networks are listed in `SKIP_SIMULATION_CHAINS` in the `Makefile`, and the targets of the others do not pass the option.
 
 - Compile with Solidity 0.8.38, the version PRT uses, instead of 0.8.30
 

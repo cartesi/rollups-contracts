@@ -43,9 +43,6 @@ make deploy-eth-mainnet DEPLOY_OPTS="--non-interactive"
    If so, you may fund your wallet with the estimated amount.
    If not, this means that all contracts have been deployed to the target chain already!
    In this case, you can already find the deployment addresses under the `deployments/<chain-id>`.
-   On a chain that runs the Glamsterdam fork, as Ethereum Sepolia does, the estimate is about a fifth of what the deployment uses (see the next step):
-   the fork raised the price of deployed code, and the version of Foundry this project uses estimates with the prices from before it.
-   There, fund the wallet with about five times the estimated amount.
 
 ```
 ==========================
@@ -74,8 +71,9 @@ Estimated amount required: 0.000510963083520556 ETH
    - AWS (key management system): `--aws`
    - GCP (key management system): `--gcp`
 
-   On Ethereum Sepolia, the gas limits of Forge's own simulation are about a fifth of what each deployment needs.
-   A broadcast with them deploys nothing: every transaction is mined and fails, for the core contracts as for `DaveAppFactory`.
+   With Foundry 1.5.1, the gas limits of Forge's own simulation were about a fifth of what each deployment needs on Ethereum Sepolia.
+   A broadcast with them deployed nothing: every transaction was mined and failed, for the core contracts as for `DaveAppFactory`.
+   With Foundry 1.10.1 they are enough there, and they still come from the prices that the installed Foundry has for the chain, not from the chain.
    So, when they broadcast, the targets of Ethereum Mainnet and Ethereum Sepolia pass `--skip-simulation` themselves,
    as the deployment scripts of PRT do (see `script/deploy-testnets.sh` and `script/deploy-mainnets.sh` in the PRT dependency).
    With it, Forge takes each gas limit from the chain, and waits for each transaction before it sends the next.

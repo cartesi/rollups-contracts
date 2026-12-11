@@ -150,7 +150,8 @@ DAVE_CHAINS := eth-sepolia eth-mainnet
 
 # The live networks on which a broadcast passes --skip-simulation, so that
 # Forge takes each gas limit from the chain and not from its own simulation,
-# whose limits are too low on Ethereum Sepolia (see docs/deployment.md).
+# whose limits were too low on Ethereum Sepolia with Foundry 1.5.1 (see
+# docs/deployment.md).
 # A simulation does not get the option, and keeps its estimate.
 SKIP_SIMULATION_CHAINS := eth-sepolia eth-mainnet
 
