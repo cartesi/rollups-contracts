@@ -60,7 +60,7 @@ VERSION := $(VERSION)$(if $(BUILD_METADATA),+$(BUILD_METADATA))
 # Dependency versions
 # ------------------------------------------------------------------------------
 
-FOUNDRY_VERSION := 1.5.1
+FOUNDRY_VERSION := 1.10.1
 
 # ------------------------------------------------------------------------------
 # Release artifacts (bundles)
