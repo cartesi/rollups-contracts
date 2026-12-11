@@ -274,6 +274,12 @@ DEPENDENCIES_STAMP := $(DEPENDENCIES)/.installed
 
 CRATE_DESCRIPTION := Rust bindings for Cartesi Rollups contracts
 
+# The bindings are generated from the artifacts of the build, which the
+# rust-bindings rule makes first. Left to compile for itself, Forge 1.10.1
+# compiles without bytecode: the crate would lose the bytecode of every
+# contract and the functions that deploy it, and the artifacts in out/ would
+# be left without bytecode as well.
+FORGE_BIND_OPTS  += --skip-build
 FORGE_BIND_OPTS  += --skip test
 FORGE_BIND_OPTS  += --select "^($(subst $(SPACE),|,$(PUBLIC_CONTRACTS)))$$"
 FORGE_BIND_OPTS  += --crate-name "$(PROJECT_NAME)"
@@ -567,7 +573,7 @@ $(RELEASE_ARTIFACTS):
 	@tar $(TAR_DETERMINISTIC_CREATE_OPTS) -czf $@ $(TAR_ARGS)
 	@echo "✅ Created $@."
 
-rust-bindings: $(DEPENDENCIES_STAMP)
+rust-bindings: build
 	@$(FORGE) bind $(FORGE_BIND_OPTS)
 
 test: $(DEPENDENCIES_STAMP)
