@@ -524,19 +524,8 @@ check-foundry-version:
 
 install-deps: $(DEPENDENCIES_STAMP)
 
-# The compiler's output and cache go when the dependencies are installed, so
-# that the build that follows compiles every contract again. The remappings
-# are in foundry.toml and in the metadata of every contract, and so in its
-# bytecode, but Foundry 1.5.1 does not keep them in its cache: after they
-# change, a build over the old output compiles again the contracts whose
-# imports moved and leaves the others as they were, with the metadata hash of
-# the old remappings.
-# The clean can go once FOUNDRY_VERSION is a Foundry that compares the
-# remappings with those in its cache: 1.8.4 on, by foundry-rs/foundry#17829,
-# which is to be confirmed when the version moves.
 $(DEPENDENCIES_STAMP): foundry.toml soldeer.lock
 	@$(FORGE) soldeer install
-	@$(FORGE) clean
 	@mkdir -p $(@D)
 	@touch $@
 
