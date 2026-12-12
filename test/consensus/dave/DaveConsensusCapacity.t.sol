@@ -8,7 +8,7 @@ import {IDaveConsensus} from "../../../src/consensus/dave/IDaveConsensus.sol";
 import {IApplication} from "../../../src/dapp/IApplication.sol";
 import {IInputBox} from "../../../src/inputs/IInputBox.sol";
 import {EmulatorConstants} from "cartesi-machine-solidity-step-0.17.0/src/EmulatorConstants.sol";
-import {Test} from "forge-std-1.9.6/src/Test.sol";
+import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {ITournament} from "prt-contracts/ITournament.sol";
 import {ITournamentFactory} from "prt-contracts/ITournamentFactory.sol";
 import {Machine} from "prt-contracts/types/Machine.sol";

@@ -3,7 +3,7 @@
 
 pragma solidity ^0.8.30;
 
-import {Vm} from "forge-std-1.9.6/src/Vm.sol";
+import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 
 import {EmulatorConstants} from "cartesi-machine-solidity-step-0.17.0/src/EmulatorConstants.sol";
 

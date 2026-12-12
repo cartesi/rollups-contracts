@@ -30,7 +30,7 @@ import {SafeERC20} from "@openzeppelin-contracts-5.2.0/token/ERC20/utils/SafeERC
 import {IERC721} from "@openzeppelin-contracts-5.2.0/token/ERC721/IERC721.sol";
 import {SafeCast} from "@openzeppelin-contracts-5.2.0/utils/math/SafeCast.sol";
 
-import {Vm} from "forge-std-1.9.6/src/Vm.sol";
+import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 
 import {ExternalLibUsdAccount} from "../library/LibUsdAccount.t.sol";
 import {AddressGenerator} from "../util/AddressGenerator.sol";

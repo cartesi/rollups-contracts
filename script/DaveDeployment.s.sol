@@ -3,8 +3,8 @@
 
 pragma solidity ^0.8.30;
 
-import {Script} from "forge-std-1.9.6/src/Script.sol";
-import {VmSafe} from "forge-std-1.9.6/src/Vm.sol";
+import {Script} from "forge-std-1.17.0/src/Script.sol";
+import {VmSafe} from "forge-std-1.17.0/src/Vm.sol";
 
 // The interface of PRT's state transition is imported for its artifact and
 // bindings alone, which this project publishes: no script of this project

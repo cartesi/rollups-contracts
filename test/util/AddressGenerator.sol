@@ -3,7 +3,7 @@
 
 pragma solidity ^0.8.30;
 
-import {Test} from "forge-std-1.9.6/src/Test.sol";
+import {Test} from "forge-std-1.17.0/src/Test.sol";
 
 contract AddressGenerator is Test {
     uint256 private _addressCount;

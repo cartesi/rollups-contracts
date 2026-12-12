@@ -3,8 +3,8 @@
 
 pragma solidity ^0.8.30;
 
-import {Test} from "forge-std-1.9.6/src/Test.sol";
-import {Vm} from "forge-std-1.9.6/src/Vm.sol";
+import {Test} from "forge-std-1.17.0/src/Test.sol";
+import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 
 import {ReferenceProvider} from "cartesi-prt-contracts-3.0.0-beta.2/test/fixtures/ReferenceProvider.sol";
 import {ITournament} from "prt-contracts/ITournament.sol";

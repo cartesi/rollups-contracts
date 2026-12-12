@@ -11,7 +11,7 @@ remappings = [
     "@openzeppelin-contracts-5.5.0/=dependencies/cartesi-prt-contracts-3.0.0-beta.2/dependencies/@openzeppelin-contracts-5.5.0/",
     "cartesi-machine-solidity-step-0.17.0/=dependencies/cartesi-prt-contracts-3.0.0-beta.2/dependencies/cartesi-machine-solidity-step-0.17.0/",
     "cartesi-prt-contracts-3.0.0-beta.2/=dependencies/cartesi-prt-contracts-3.0.0-beta.2/",
-    "forge-std-1.9.6/=dependencies/forge-std-1.9.6/",
+    "forge-std-1.17.0/=dependencies/forge-std-1.17.0/",
     "prt-contracts/=dependencies/cartesi-prt-contracts-3.0.0-beta.2/src/",
     "step/=dependencies/cartesi-prt-contracts-3.0.0-beta.2/dependencies/cartesi-machine-solidity-step-0.17.0/",
 ]
@@ -44,7 +44,7 @@ exclude_lints = ["asm-keccak256", "incorrect-shift", "unsafe-cheatcode"]
 
 [dependencies]
 "@openzeppelin-contracts" = "5.2.0"
-forge-std = "1.9.6"
+forge-std = "1.17.0"
 cartesi-prt-contracts = { version = "3.0.0-beta.2", git = "https://github.com/cartesi/dave.git", branch = "feature/dave-becomes-prt" }
 
 [rpc_endpoints]

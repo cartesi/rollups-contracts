@@ -3,7 +3,7 @@
 
 pragma solidity ^0.8.30;
 
-import {VmSafe} from "forge-std-1.9.6/src/Vm.sol";
+import {VmSafe} from "forge-std-1.17.0/src/Vm.sol";
 
 import {ITournamentFactory} from "prt-contracts/ITournamentFactory.sol";
 
