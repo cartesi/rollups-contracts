@@ -5,8 +5,11 @@ pragma solidity ^0.8.30;
 
 import {IERC20} from "@openzeppelin-contracts-5.2.0/token/ERC20/IERC20.sol";
 
+import {ITournamentFactory} from "prt-contracts/ITournamentFactory.sol";
+
 import {AuthorityFactory} from "../../src/consensus/authority/AuthorityFactory.sol";
 import {IAuthorityFactory} from "../../src/consensus/authority/IAuthorityFactory.sol";
+import {DaveAppFactory} from "../../src/consensus/dave/DaveAppFactory.sol";
 import {QuorumFactory} from "../../src/consensus/quorum/QuorumFactory.sol";
 import {ApplicationFactory} from "../../src/dapp/ApplicationFactory.sol";
 import {IApplicationFactory} from "../../src/dapp/IApplicationFactory.sol";
@@ -17,6 +20,7 @@ import {TestFungibleToken} from "../../src/devnet/TestFungibleToken.sol";
 import {TestMultiToken} from "../../src/devnet/TestMultiToken.sol";
 import {TestNonFungibleToken} from "../../src/devnet/TestNonFungibleToken.sol";
 import {TestUsdc} from "../../src/devnet/TestUsdc.sol";
+import {IInputBox} from "../../src/inputs/IInputBox.sol";
 import {InputBox} from "../../src/inputs/InputBox.sol";
 import {Erc1155BatchPortal} from "../../src/portals/Erc1155BatchPortal.sol";
 import {Erc1155SinglePortal} from "../../src/portals/Erc1155SinglePortal.sol";
@@ -336,6 +340,26 @@ function deploySelfHostedApplicationFactory(
         assert(address(deployment).code.length > 0);
     } else {
         deployment = SelfHostedApplicationFactory(precomputedAddress);
+    }
+}
+
+function deployDaveAppFactory(
+    IInputBox param1,
+    IApplicationFactory param2,
+    ITournamentFactory param3
+) returns (DaveAppFactory deployment) {
+    bytes32 salt;
+    bytes memory creationCode = type(DaveAppFactory).creationCode;
+    bytes memory encodedArgs = abi.encode(param1, param2, param3);
+    bytes memory initCode = abi.encodePacked(creationCode, encodedArgs);
+    bytes32 initCodeHash = keccak256(initCode);
+    address precomputedAddress = computeAddress(salt, initCodeHash);
+    if (precomputedAddress.code.length == 0) {
+        deployment = new DaveAppFactory{salt: salt}(param1, param2, param3);
+        assert(address(deployment) == precomputedAddress);
+        assert(address(deployment).code.length > 0);
+    } else {
+        deployment = DaveAppFactory(precomputedAddress);
     }
 }
 

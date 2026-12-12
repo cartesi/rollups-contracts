@@ -3,7 +3,7 @@
 
 pragma solidity ^0.8.30;
 
-import {Script} from "forge-std-1.9.6/src/Script.sol";
+import {Script} from "forge-std-1.17.0/src/Script.sol";
 
 import "./utils/CoreContracts.sol" as CoreContracts;
 import "./utils/DevContracts.sol" as DevContracts;

@@ -65,7 +65,7 @@ export ETHERSCAN_API_KEY='<your-api-key>'
 ```
 
 6. Initiate the verification process on the target chain.
-   Verification is attempted for every contract listed in the deployment artifacts of that chain,
+   Verification is attempted for every contract of this project listed in the deployment artifacts of that chain,
    one at a time, and the command waits for the result of each submission.
    Extra options to `forge verify-contract` can be passed down through the `VERIFY_OPTS` variable.
 
@@ -94,6 +94,15 @@ forge verify-contract <address> <contract-name> --chain-id <chain-id>
 
 As with the targets, contracts are verified on Etherscan if `ETHERSCAN_API_KEY` is set,
 and on Sourcify otherwise.
+
+## The PRT contracts
+
+Where `DaveAppFactory` is deployed, the `deployments/<chain-id>` directory also records the address of the PRT tournament factory,
+which it depends on (see the [deployment guide](./deployment.md#the-dave-contracts)).
+The `verify-*` targets do not cover the PRT contracts.
+They are deployed from the PRT project, and only its build reproduces their bytecode,
+so they can only be verified from a checkout of the PRT release that was deployed.
+At this version, PRT documents no procedure for it.
 
 ## Troubleshooting
 

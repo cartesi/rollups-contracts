@@ -7,11 +7,14 @@ Nevertheless, the Cartesi Foundation, as a form of public good, kindly deploys t
 to Ethereum, Arbitrum, Optimism, Base, and their respective testnets.
 Deployments to Arbitrum and Arbitrum Sepolia are experimental
 (see [Experimental networks](./docs/contracts.md#experimental-networks)).
+The factory of the tournament-based settlement module is deployed to Ethereum and Sepolia only,
+the networks its dispute resolution contracts support.
 
 Data Availability of user transactions and Consensus over their order is provided by the `InputBox` contract,
 while Settlement is provided by the `Application` contract in conjunction with a settlement module.
 Currently, we have implemented an authority-based module (`Authority`) and a quorum-based module (`Quorum`).
-We also support a tournament-based module (`DaveConsensus`), which is hosted on the [Dave] repository.
+We have also implemented a tournament-based module (`DaveConsensus`),
+which settles each epoch through a tournament of PRT, the dispute resolution contracts of the [Dave] repository.
 
 The Cartesi Rollups Contracts are an integral part of the Cartesi Rollups SDK,
 and are used by the [Cartesi Rollups Node], the [Cartesi Rollups Explorer],
@@ -28,7 +31,7 @@ deposit assets, submit claims, execute asset withdrawal orders, and more.
   - [ERC-1155]: Multi-tokens, both single and batch transfers
 - Supports the validation of outputs and output hashes
 - Supports the execution of [`CALL`] and [`DELEGATECALL`] vouchers
-- Supports Quorum and Authority-based settlement models
+- Supports Authority, Quorum and tournament-based settlement models
 - Includes factory contracts for easy deployment
 
 ## Getting started
@@ -53,10 +56,31 @@ and the deployment addresses into the `deployments/31337` directory.
 make devnet
 ```
 
+The devnet also carries the PRT contracts, which `DaveAppFactory` depends on,
+with the address of their tournament factory in the same directory.
+They are deployed by PRT's own script: the tournaments have the two levels of a live network, and the clocks PRT gives a devnet.
+`make devnet-three-level` builds, into the same files, a devnet with the three-level table of tournament parameters that PRT keeps for tests,
+which has one more level and shorter clocks.
+
 Once built, you can run the local devnet with Anvil.
 
 ```sh
 anvil --load-state state.json
+```
+
+Run this way, Anvil mines a block only when it receives a transaction, and PRT counts time in blocks.
+The tournament of an epoch stays open for 8,400 blocks from the block in which the epoch is sealed, and for 450 on the three-level devnet,
+and the epoch cannot be settled before its tournament closes.
+To see an epoch settled, have Anvil mine a block every second,
+
+```sh
+anvil --load-state state.json --block-time 1
+```
+
+or mine the blocks at once.
+
+```sh
+cast rpc anvil_mine 8400
 ```
 
 You can then interact with the contracts with Cast.

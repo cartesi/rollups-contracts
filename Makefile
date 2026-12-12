@@ -12,6 +12,7 @@
 .PHONY: deploy-mainnets
 .PHONY: deploy-testnets
 .PHONY: devnet
+.PHONY: devnet-three-level
 .PHONY: install-deps
 .PHONY: install-foundry
 .PHONY: print-foundry-version
@@ -48,7 +49,7 @@ PROJECT_NAME := cartesi-rollups-contracts
 MAJOR_VERSION  := 3
 MINOR_VERSION  := 0
 PATCH_VERSION  := 0
-PRE_RELEASE    := beta.1
+PRE_RELEASE    := beta.2
 BUILD_METADATA :=
 
 VERSION := $(MAJOR_VERSION).$(MINOR_VERSION).$(PATCH_VERSION)
@@ -59,7 +60,7 @@ VERSION := $(VERSION)$(if $(BUILD_METADATA),+$(BUILD_METADATA))
 # Dependency versions
 # ------------------------------------------------------------------------------
 
-FOUNDRY_VERSION := 1.5.1
+FOUNDRY_VERSION := 1.10.1
 
 # ------------------------------------------------------------------------------
 # Release artifacts (bundles)
@@ -69,10 +70,12 @@ BUNDLE_PREFIX               := dist/$(PROJECT_NAME)-$(VERSION)
 ARTIFACTS_BUNDLE            := $(BUNDLE_PREFIX)-artifacts.tar.gz
 DEPLOYMENT_ADDRESSES_BUNDLE := $(BUNDLE_PREFIX)-deployment-addresses.tar.gz
 DEVNET_BUNDLE               := $(BUNDLE_PREFIX)-anvil-$(FOUNDRY_VERSION).tar.gz
+DEVNET_THREE_LEVEL_BUNDLE   := $(BUNDLE_PREFIX)-anvil-$(FOUNDRY_VERSION)-three-level.tar.gz
 
 RELEASE_ARTIFACTS += $(ARTIFACTS_BUNDLE)
 RELEASE_ARTIFACTS += $(DEPLOYMENT_ADDRESSES_BUNDLE)
 RELEASE_ARTIFACTS += $(DEVNET_BUNDLE)
+RELEASE_ARTIFACTS += $(DEVNET_THREE_LEVEL_BUNDLE)
 
 # ------------------------------------------------------------------------------
 # Dependencies
@@ -140,6 +143,21 @@ TESTNETS := arb-sepolia base-sepolia eth-sepolia opt-sepolia
 MAINNETS := arb-mainnet base-mainnet eth-mainnet opt-mainnet
 LIVENETS := $(TESTNETS) $(MAINNETS)
 
+# The live networks to which the Dave contracts are deployed: those PRT supports.
+# Adding one takes a word here, once PRT supports the chain and a validator
+# client runs on it.
+DAVE_CHAINS := eth-sepolia eth-mainnet
+
+# The live networks on which a broadcast passes --skip-simulation, so that
+# Forge takes each gas limit from the chain and not from its own simulation,
+# whose limits were too low on Ethereum Sepolia with Foundry 1.5.1 (see
+# docs/deployment.md).
+# A simulation does not get the option, and keeps its estimate.
+SKIP_SIMULATION_CHAINS := eth-sepolia eth-mainnet
+
+# $(1) = chain name, e.g. eth-mainnet
+BROADCAST_OPTS = $(if $(filter --broadcast,$(DEPLOY_OPTS)),$(if $(filter $(1),$(SKIP_SIMULATION_CHAINS)),--skip-simulation))
+
 # The RPC URL alias is the chain name with underscores, as in foundry.toml
 # $(1) = chain name, e.g. eth-mainnet
 define CHAIN_OPTS_TEMPLATE
@@ -196,12 +214,19 @@ DEPLOYED_CORE_CONTRACTS += SafeErc20Transfer
 DEPLOYED_CORE_CONTRACTS += SelfHostedApplicationFactory
 DEPLOYED_CORE_CONTRACTS += UsdWithdrawalOutputBuilderFactory
 
+DEPLOYED_DAVE_CONTRACTS += DaveAppFactory
+
 PUBLIC_CONTRACTS += $(DEPLOYED_CORE_CONTRACTS)
+PUBLIC_CONTRACTS += $(DEPLOYED_DAVE_CONTRACTS)
+PUBLIC_CONTRACTS += DaveConsensus
 PUBLIC_CONTRACTS += IApplication
 PUBLIC_CONTRACTS += IApplicationFactory
 PUBLIC_CONTRACTS += IAuthority
 PUBLIC_CONTRACTS += IAuthorityFactory
+PUBLIC_CONTRACTS += ICartesiStateTransition
 PUBLIC_CONTRACTS += IConsensus
+PUBLIC_CONTRACTS += IDaveAppFactory
+PUBLIC_CONTRACTS += IDaveConsensus
 PUBLIC_CONTRACTS += IERC1155
 PUBLIC_CONTRACTS += IERC1155MetadataURI
 PUBLIC_CONTRACTS += IERC1155Receiver
@@ -217,12 +242,15 @@ PUBLIC_CONTRACTS += IErc20Portal
 PUBLIC_CONTRACTS += IErc721Portal
 PUBLIC_CONTRACTS += IEtherPortal
 PUBLIC_CONTRACTS += IInputBox
+PUBLIC_CONTRACTS += IMultiLevelTournamentFactory
 PUBLIC_CONTRACTS += IOutputsMerkleRootValidator
 PUBLIC_CONTRACTS += IQuorum
 PUBLIC_CONTRACTS += IQuorumFactory
 PUBLIC_CONTRACTS += IRefundOutputBuilder
 PUBLIC_CONTRACTS += ISafeErc20Transfer
 PUBLIC_CONTRACTS += ISelfHostedApplicationFactory
+PUBLIC_CONTRACTS += ITournament
+PUBLIC_CONTRACTS += ITournamentFactory
 PUBLIC_CONTRACTS += IUsdWithdrawalOutputBuilder
 PUBLIC_CONTRACTS += IUsdWithdrawalOutputBuilderFactory
 PUBLIC_CONTRACTS += IWithdrawalOutputBuilder
@@ -247,6 +275,12 @@ DEPENDENCIES_STAMP := $(DEPENDENCIES)/.installed
 
 CRATE_DESCRIPTION := Rust bindings for Cartesi Rollups contracts
 
+# The bindings are generated from the artifacts of the build, which the
+# rust-bindings rule makes first. Left to compile for itself, Forge 1.10.1
+# compiles without bytecode: the crate would lose the bytecode of every
+# contract and the functions that deploy it, and the artifacts in out/ would
+# be left without bytecode as well.
+FORGE_BIND_OPTS  += --skip-build
 FORGE_BIND_OPTS  += --skip test
 FORGE_BIND_OPTS  += --select "^($(subst $(SPACE),|,$(PUBLIC_CONTRACTS)))$$"
 FORGE_BIND_OPTS  += --crate-name "$(PROJECT_NAME)"
@@ -284,6 +318,28 @@ DEPLOYMENTS := deployments
 
 DEVNET_DEPLOYMENTS_DIR   := $(DEPLOYMENTS)/$(ANVIL_CHAIN_ID)
 LIVENET_DEPLOYMENTS_DIRS := $(addprefix $(DEPLOYMENTS)/, $(LIVENET_CHAIN_IDS))
+
+# ------------------------------------------------------------------------------
+# PRT
+# ------------------------------------------------------------------------------
+
+# DaveConsensus settles each epoch through a tournament of PRT, the dispute
+# resolution project this one depends on. PRT is deployed by its own scripts,
+# run from its own package, so that its contracts are built exactly as PRT
+# builds them. Built as part of this project, the same sources end in another
+# metadata hash, which covers source paths and remappings, and would therefore
+# be deployed to other addresses.
+PRT_ROOT        := $(DEPENDENCIES)/cartesi-prt-contracts-3.0.0-beta.2
+PRT_DEPLOYMENTS := $(PRT_ROOT)/$(DEPLOYMENTS)
+
+# The one PRT contract whose address this project needs
+PRT_TOURNAMENT_FACTORY := MultiLevelTournamentFactory
+
+# $(1) = script contract name, followed by its options
+PRT_DEPLOY_CMD = $(FORGE) script --root $(PRT_ROOT) $(1)
+
+# Deploys the Dave contracts, after DEPLOY_CMD has deployed the core contracts
+DAVE_DEPLOY_CMD := $(FORGE) script script/DaveDeployment.s.sol:DaveDeploymentScript
 
 # ------------------------------------------------------------------------------
 # Rules
@@ -326,7 +382,16 @@ coverage: $(DEPENDENCIES_STAMP)
 	@$(GENHTML) -o coverage lcov.info --rc derive_function_end_line=0
 	@echo "✅ Successfully generated coverage report."
 
-devnet: check-foundry-version $(DEPENDENCIES_STAMP)
+# There are two devnets, which differ in the PRT they carry. The first has PRT
+# as its own deployment script deploys it to a devnet: the two tournament
+# levels of a live network, with the clocks that script gives a devnet. The
+# second has the three-level table of tournament parameters that PRT keeps for
+# tests: one more level, and shorter clocks. Both leave their state and their
+# addresses in the same files.
+devnet:             PRT_DEVNET_SCRIPT := DeploymentScript
+devnet-three-level: PRT_DEVNET_SCRIPT := DevnetGeometryDeploymentScript --sig 'runThreeLevel()'
+
+devnet devnet-three-level: check-foundry-version $(DEPENDENCIES_STAMP)
 	@set -eu; \
 	echo "🔨 Building Anvil devnet..." ; \
 	cleanup() { \
@@ -346,10 +411,17 @@ devnet: check-foundry-version $(DEPENDENCIES_STAMP)
 				fi; \
 			fi; \
 		else \
-			echo "💡 Anvil (PID $${anvil_pid}) exited early"; \
+			echo "❌ Anvil (PID $${anvil_pid}) exited early" >&2; \
+			if [ "$${exit_code}" -eq 0 ]; then \
+				exit_code=1; \
+			fi; \
 		fi; \
 		exit "$${exit_code}"; \
 	}; \
+	if $(CAST) chain-id --rpc-url $(ANVIL_RPC_URL) >/dev/null 2>/dev/null; then \
+		echo "❌ Something already answers at $(ANVIL_RPC_URL). Stop it first." >&2; \
+		exit 1; \
+	fi; \
 	trap cleanup EXIT; \
 	echo "🚧 Spawning Anvil..."; \
 	$(ANVIL) $(ANVIL_RUNTIME_OPTS) & \
@@ -359,10 +431,13 @@ devnet: check-foundry-version $(DEPENDENCIES_STAMP)
 	i=0; \
 	while [ "$$i" -lt 5 ]; do \
 		echo "🚧 Pinging Anvil..."; \
-		if $(CAST) chain-id >/dev/null 2>/dev/null; then \
+		if $(CAST) chain-id --rpc-url $(ANVIL_RPC_URL) >/dev/null 2>/dev/null && kill -0 "$${anvil_pid}" 2>/dev/null; then \
 			echo "✅ Anvil is listening!"; \
 			listening=1; \
 			break; \
+		elif ! kill -0 "$${anvil_pid}" 2>/dev/null; then \
+			echo "❌ Anvil exited before it was listening." >&2; \
+			exit 1; \
 		else \
 			echo "🚧 Anvil is not listening yet. Waiting 1s..."; \
 			sleep 1; \
@@ -373,8 +448,13 @@ devnet: check-foundry-version $(DEPENDENCIES_STAMP)
 		echo "❌ Anvil did not respond within 5s." >&2; \
 		exit 1; \
 	fi; \
+	echo "🔨 Deploying PRT to Anvil (Chain ID: $(ANVIL_CHAIN_ID))..."; \
+	$(call PRT_DEPLOY_CMD,$(PRT_DEVNET_SCRIPT)) $(ANVIL_DEPLOY_OPTS) ; \
+	mkdir -p $(DEVNET_DEPLOYMENTS_DIR) ; \
+	cp $(PRT_DEPLOYMENTS)/$(ANVIL_CHAIN_ID)/$(PRT_TOURNAMENT_FACTORY).* $(DEVNET_DEPLOYMENTS_DIR) ; \
 	echo "🔨 Deploying to Anvil (Chain ID: $(ANVIL_CHAIN_ID))..."; \
 	$(DEPLOY_CMD) $(ANVIL_DEPLOY_OPTS) ; \
+	$(DAVE_DEPLOY_CMD) $(ANVIL_DEPLOY_OPTS) ; \
 	echo "✅ Successfully built Anvil devnet."
 
 deploy-livenets: deploy-testnets deploy-mainnets
@@ -386,12 +466,41 @@ define DEPLOY_CHAIN_RULE_TEMPLATE
 .PHONY: deploy-$(1)
 deploy-$(1): $$(DEPENDENCIES_STAMP)
 	@echo "🌐 Running deployment script against $(LABEL.$(1))..."
-	@$$(DEPLOY_CMD) $$(CHAIN_OPTS.$(1)) $$(DEPLOY_OPTS)
+	@$$(DEPLOY_CMD) $$(CHAIN_OPTS.$(1)) $$(call BROADCAST_OPTS,$(1)) $$(DEPLOY_OPTS)
 	@echo "✅ Deployment script successfully ran against $(LABEL.$(1))."
 endef
 
+# The rule of a network where the Dave contracts are deployed has two more
+# steps. The core contracts are deployed first, as on the other networks, so
+# that they wait for nothing.
+# This project does not deploy PRT to a live network: whoever deploys PRT
+# does it from a PRT release. So the rule then runs PRT's deployment script
+# with the chain ID and nothing else: no RPC endpoint, no broadcast and none of
+# the deployment options. It sends nothing: it builds PRT as PRT builds it and
+# records the addresses that build has on the chain. They depend on the version
+# of Foundry, which the rule therefore checks.
+# Last, the Dave deployment script deploys DaveAppFactory. It refuses to
+# broadcast unless the PRT tournament factory is at the address recorded: the
+# rule then fails, with the core contracts deployed. So a broadcast that
+# succeeds has deployed DaveAppFactory, or found it deployed.
+# $(1) = chain name, e.g. eth-mainnet
+define DEPLOY_DAVE_CHAIN_RULE_TEMPLATE
+.PHONY: deploy-$(1)
+deploy-$(1): check-foundry-version $$(DEPENDENCIES_STAMP)
+	@echo "🌐 Running deployment script against $(LABEL.$(1))..."
+	@$$(DEPLOY_CMD) $$(CHAIN_OPTS.$(1)) $$(call BROADCAST_OPTS,$(1)) $$(DEPLOY_OPTS)
+	@echo "🌐 Computing the addresses of PRT on $(LABEL.$(1))..."
+	@$$(call PRT_DEPLOY_CMD,DeploymentScript) --chain-id $(CHAIN_ID.$(1))
+	@mkdir -p $$(DEPLOYMENTS)/$(CHAIN_ID.$(1))
+	@cp $$(PRT_DEPLOYMENTS)/$(CHAIN_ID.$(1))/$$(PRT_TOURNAMENT_FACTORY).* $$(DEPLOYMENTS)/$(CHAIN_ID.$(1))
+	@echo "🌐 Running Dave deployment script against $(LABEL.$(1))..."
+	@$$(DAVE_DEPLOY_CMD) $$(CHAIN_OPTS.$(1)) $$(call BROADCAST_OPTS,$(1)) $$(DEPLOY_OPTS)
+	@echo "✅ Deployment scripts successfully ran against $(LABEL.$(1))."
+endef
+
 # Define a deploy-<chain> rule for each livenet
-$(foreach n,$(LIVENETS),$(eval $(call DEPLOY_CHAIN_RULE_TEMPLATE,$(n))))
+$(foreach n,$(filter-out $(DAVE_CHAINS),$(LIVENETS)),$(eval $(call DEPLOY_CHAIN_RULE_TEMPLATE,$(n))))
+$(foreach n,$(DAVE_CHAINS),$(eval $(call DEPLOY_DAVE_CHAIN_RULE_TEMPLATE,$(n))))
 
 check-foundry-version:
 	@set -eu; \
@@ -444,13 +553,17 @@ $(DEVNET_BUNDLE): devnet
 $(DEVNET_BUNDLE): TAR_ARGS += $(DEVNET_DEPLOYMENTS_DIR)
 $(DEVNET_BUNDLE): TAR_ARGS += $(ANVIL_STATE)
 
+$(DEVNET_THREE_LEVEL_BUNDLE): devnet-three-level
+$(DEVNET_THREE_LEVEL_BUNDLE): TAR_ARGS += $(DEVNET_DEPLOYMENTS_DIR)
+$(DEVNET_THREE_LEVEL_BUNDLE): TAR_ARGS += $(ANVIL_STATE)
+
 $(RELEASE_ARTIFACTS):
 	@echo "📦 Creating $@..."
 	@mkdir -p $(@D)
 	@tar $(TAR_DETERMINISTIC_CREATE_OPTS) -czf $@ $(TAR_ARGS)
 	@echo "✅ Created $@."
 
-rust-bindings: $(DEPENDENCIES_STAMP)
+rust-bindings: build
 	@$(FORGE) bind $(FORGE_BIND_OPTS)
 
 test: $(DEPENDENCIES_STAMP)
@@ -482,3 +595,14 @@ endef
 
 # Define verify-<chain> and verify-<chain>-<contract> rules for each livenet
 $(foreach n,$(LIVENETS),$(eval $(call VERIFY_CHAIN_RULE_TEMPLATE,$(n))))
+
+# $(1) = chain name, e.g. eth-mainnet
+define VERIFY_DAVE_CHAIN_RULE_TEMPLATE
+verify-$(1): $$(addprefix verify-$(1)-,$$(DEPLOYED_DAVE_CONTRACTS))
+
+$$(foreach c,$$(DEPLOYED_DAVE_CONTRACTS),\
+	$$(eval $$(call VERIFY_CONTRACT_RULE_TEMPLATE,$(1),$$(c))))
+endef
+
+# Add the Dave contracts to the verify-<chain> rule of each chain that has them
+$(foreach n,$(DAVE_CHAINS),$(eval $(call VERIFY_DAVE_CHAIN_RULE_TEMPLATE,$(n))))

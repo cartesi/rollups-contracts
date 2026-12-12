@@ -183,6 +183,9 @@ As of now, the following models have been implemented:
 
 - Authority: managed by a single address, which has complete power over the consensus. Simple, yet quite vulnerable.
 - Quorum: managed by a generally small, finite set of validators. Consensus is reached by power of the majority.
+- Dave: open to any validator. Each epoch is settled by a tournament that one honest validator is enough to win,
+  under the assumptions stated in [its own document](./dave-consensus.md).
+  It is an `IOutputsMerkleRootValidator` like the other two, but not an `IConsensus`.
 
 ### Dispute Resolution
 
@@ -192,7 +195,7 @@ This situation implies in dishonest behavior for two reasons.
 First, the application runs on a deterministic virtual machine, which means that, for every input, there is only one possible output.
 Second, the inputs are known and agreed upon beforehand, thanks to the `InputBox` contract.
 When such a situation happens, the dispute resolution mechanism employed by the consensus will trigger.
-One such type of consensus is [Dave](https://github.com/cartesi/dave), which is under active development.
+One such type of consensus is Dave, whose tournaments are the PRT contracts of the [Dave](https://github.com/cartesi/dave) repository.
 
 ### Experimental networks
 
@@ -209,3 +212,11 @@ Since the contracts measure time through `block.number`, this has the following 
 - The claim staging period depends on the sequencer's view of Ethereum.
   If this view lags behind and then catches up, a staged claim can be accepted sooner than expected,
   shortening the time the guardian has to react.
+
+The Dave consensus is deployed to fewer networks than the other contracts.
+It settles through PRT, which supports Ethereum and its testnet Sepolia only:
+it calls the other public chains it registers experimental, and says why
+(`docs/dispute-game.md` in the PRT dependency, "Clock model").
+So a release deploys `DaveAppFactory` to Ethereum and Sepolia, and lists no address for it on Arbitrum, Optimism and Base, or on their testnets.
+Like the other contracts, it can be deployed there by anyone, on a PRT that someone has deployed there.
+That would be an experiment: on Arbitrum, for one, no validator client runs at this version.
