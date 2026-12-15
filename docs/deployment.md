@@ -111,6 +111,9 @@ a simulation deploys nothing, so the second script counts the core contracts tha
 Nor does the check run under `--resume`, with which Forge sends the transactions an earlier run saved, and does not run the script.
 Each of the two scripts resumes what it saved itself, and one that saved nothing fails with `Deployment not found`.
 So, after a run with `--resume`, run the target once more without it: it sends what is still missing, and nothing twice.
+After an interrupted broadcast, Forge refuses a plain one until it is given `--resume` or `--start-fresh`.
+Once the transactions the interrupted run sent are mined or dropped, prefer `--start-fresh`:
+it runs both scripts again, the check included, and one run of the target sends what is still missing.
 
 The address file is written by the same `make deploy-*` run that reads it.
 Run by hand, the script reads whatever file is there,
