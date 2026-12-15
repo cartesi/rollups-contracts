@@ -275,11 +275,17 @@ DEPENDENCIES_STAMP := $(DEPENDENCIES)/.installed
 
 CRATE_DESCRIPTION := Rust bindings for Cartesi Rollups contracts
 
-# The bindings are generated from the artifacts of the build, which the
+# The bindings are generated from the artifacts of a build, which the
 # rust-bindings rule makes first. Left to compile for itself, Forge 1.10.1
 # compiles without bytecode: the crate would lose the bytecode of every
 # contract and the functions that deploy it, and the artifacts in out/ would
 # be left without bytecode as well.
+#
+# That build is the whole one, with the tests. From artifacts, Forge 1.10.1
+# generates a Rust enum for a Solidity enum only if its cache covers every
+# source file of the project. After a build that skips the tests it generates
+# a struct that wraps a u8 and gives no warning, and code that names a variant
+# of the enum does not compile against the crate.
 FORGE_BIND_OPTS  += --skip-build
 FORGE_BIND_OPTS  += --skip test
 FORGE_BIND_OPTS  += --select "^($(subst $(SPACE),|,$(PUBLIC_CONTRACTS)))$$"
@@ -563,7 +569,7 @@ $(RELEASE_ARTIFACTS):
 	@tar $(TAR_DETERMINISTIC_CREATE_OPTS) -czf $@ $(TAR_ARGS)
 	@echo "✅ Created $@."
 
-rust-bindings: build
+rust-bindings: build-all
 	@$(FORGE) bind $(FORGE_BIND_OPTS)
 
 test: $(DEPENDENCIES_STAMP)

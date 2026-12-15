@@ -43,7 +43,7 @@
 
 - Bump Foundry from 1.5.1 to 1.10.1
 
-  The bytecode of the contracts does not change with it. The state of the devnets does: Anvil 1.10.1 does not load a state that Anvil 1.5.1 dumped, nor Anvil 1.5.1 one that Anvil 1.10.1 dumped, so the devnet bundles, which are named after the Foundry version, are to be loaded with Anvil 1.10.1. The Rust bindings change as well: for a Solidity enum, Forge now generates a Rust enum, where it generated a struct that wraps a `u8`.
+  The bytecode of the contracts does not change with it. The state of the devnets does: Anvil 1.10.1 does not load a state that Anvil 1.5.1 dumped, nor Anvil 1.5.1 one that Anvil 1.10.1 dumped, so the devnet bundles, which are named after the Foundry version, are to be loaded with Anvil 1.10.1. The Rust bindings change as well: for a Solidity enum, Forge now generates a Rust enum, where it generated a struct that wraps a `u8`. It does so only from a build of the whole project, so `make rust-bindings` builds the tests as well.
 
 ## 3.0.0-beta.1
 
