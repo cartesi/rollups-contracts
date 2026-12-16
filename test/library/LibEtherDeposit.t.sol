@@ -3,7 +3,7 @@
 
 pragma solidity ^0.8.30;
 
-import {Test} from "forge-std-1.9.6/src/Test.sol";
+import {Test} from "forge-std-1.17.0/src/Test.sol";
 
 import {EtherDeposit} from "../../src/common/EtherDeposit.sol";
 import {Voucher} from "../../src/common/Voucher.sol";

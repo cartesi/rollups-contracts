@@ -1,3 +1,5 @@
+version = 2
+
 [[dependencies]]
 name = "@openzeppelin-contracts"
 version = "5.2.0"
@@ -6,14 +8,14 @@ checksum = "6dbd0440446b2ed16ca25e9f1af08fc0c5c1e73e71fee86ae8a00daa774e3817"
 integrity = "4cb7f3777f67fdf4b7d0e2f94d2f93f198b2e5dce718b7062ac7c2c83e1183bd"
 
 [[dependencies]]
-name = "cartesi-machine-solidity-step"
-version = "0.17.0"
-git = "https://github.com/cartesi/machine-solidity-step.git"
-rev = "78ebccd8821a4d3d6107c1db2a9cfaa6387d0443"
+name = "cartesi-prt-contracts"
+version = "3.0.0-beta.2"
+git = "https://github.com/cartesi/dave.git"
+rev = "691b0f34441184b5e354d3d39facf6df58d5b727"
 
 [[dependencies]]
 name = "forge-std"
-version = "1.9.6"
-url = "https://soldeer-revisions.s3.amazonaws.com/forge-std/1_9_6_01-02-2025_20:49:10_forge-std-1.9.zip"
-checksum = "55f341818321b3f925161a72fd0dcd62e4a0a4b66785a7a932bf2bfaf96fb9d1"
-integrity = "e9ecdc364d152157431e5df5aa041ffddbe9bb1c1ad81634b1e72df9e23814e8"
+version = "1.17.0"
+url = "https://soldeer-revisions.s3.amazonaws.com/forge-std/1_17_0_01-10-2026_10:59:49_forge-std-1.17.zip"
+checksum = "a77ad38d5fbef0ec10d1f4d191698e5fbaa2bffbee5d1aced91a39da5e9b908c"
+integrity = "fa706c8a7caf3426c90f75e6aafa3224b0a6c899b490800cf6944e4ec42f9344"
